@@ -1,0 +1,163 @@
+# DawnSun RF Ceiling Fan for Home Assistant
+
+Control ceiling fans that use the **TX028C-S** remote (304 MHz, FCC ID `A25-TX028`), sold with Hampton Bay and Home
+Decorators Collection fans. Each fan becomes a device in Home Assistant with:
+
+- a **fan**: off, low, medium, high
+- a **light**: on, off
+
+There are two parts:
+
+1. **This integration** knows the fans. It builds the codes and gives you the entities.
+2. **A radio transmitter** sends them. It knows nothing about fans. The sample here is an ESP32 with a CC1101 radio
+   running [ESPHome](https://esphome.io/), but any transmitter in Home Assistant's
+   [radio frequency](https://www.home-assistant.io/integrations/radio_frequency/) platform that can send on/off keyed
+   signals at 304 MHz should do.
+
+> **Status: early.** The light codes have switched real fans. The fan speed codes were received from a real remote, but
+> have not been sent to a fan yet. This integration has passed its tests with a simulated transmitter, and has not
+> run a real fan yet.
+
+## Which fans does it work with?
+
+Look at the label on the back of the remote or inside its battery cover. The remote matters more than the name of the fan.
+
+| Fan or remote | Light | Fan speeds | Based on |
+| --- | --- | --- | --- |
+| Two fans with TX028C-S remotes (fan models not recorded) | **Tested**: on and off on one, on only on the other | Codes received from one remote, not sent yet | Our own recordings and test sends |
+| Home Decorators Collection Ashby Park 52 in. (59252), TX028C-S | **Uncertain**, see below | Expected: codes are identical | [Public recordings][flipper] of the remote that came with it, all 16 switch settings |
+| Hampton Bay fans run by [rniemand's project][rniemand] | Expected: same codes | Expected: same codes | Its source code; remote model not stated |
+
+**Tested** means a fan was seen to react. **Expected** means the codes match, but nobody has reported trying this integration.
+
+**Ashby Park light.** In those recordings the files named light on and light off hold `7D` and `7E`. On our remote `7D` is
+"turn everything off", and its light buttons send `72` and `71`. Either the files are named differently or that remote
+is. If your fan's speeds work but its light doesn't, please open an issue.
+
+**Claimed elsewhere, not checked.** [One blog][blog] also lists the Ashby Park 59253 and 59259, Chelton 59246, Beckford
+YG630BN and YG630MBK, and Mena 54 in. as TX028C-S fans. It gives no source.
+
+### Probably not compatible
+
+| Remote | Why |
+| --- | --- |
+| Other TX028 versions (TX028C-L, -N, -R, -RS and so on) | Sellers disagree on whether they are interchangeable. No recordings found |
+| HD3 | [Decoded by others][hd3]: 25 bits with different button codes |
+| Hampton Bay remotes with 12-bit codes, CHQ8BT7030T | [Recordings][flipper-fans] show a different, shorter code |
+| Hampton Bay remotes with codes starting `D0BC` | [Similar signal][d0bc], different codes and timing |
+| Harbor Breeze remotes with an `A25` FCC ID | Same FCC prefix, different signal. Home Assistant's [rf-protocols][rfp] library has its codes |
+
+### Check your own remote
+
+With an RTL-SDR and [rtl_433](https://github.com/merbanan/rtl_433), run `rtl_433 -c tools/tx028.conf` and press a button.
+If the code starts with `FC6` and ends in a byte from the [table below](#the-signal), your fan should work. Please open an
+issue with your fan's model, the remote's label and what worked, so the table can grow.
+
+## Install
+
+You need Home Assistant **2026.10 or later** and a transmitter that can send at 304 MHz.
+
+**By hand:** copy `custom_components/dawnsun_rf_fan` into the `custom_components` folder of your Home Assistant
+configuration, then restart Home Assistant.
+
+**With HACS:** add this repository as a custom repository of type *Integration*. HACS can only do this for public repositories.
+
+Then:
+
+1. Go to **Settings > Devices & services > Add integration** and search for **DawnSun RF Ceiling Fan**.
+2. Pick your transmitter.
+3. Open the remote's battery cover and copy its four small switches. Up is on.
+4. Choose **Send the test** to switch the light off and on, or save without testing.
+
+Repeat for each fan. Fans are told apart by their switches, so two fans in range of each other need different settings.
+To change the switches or transmitter later, use **Reconfigure** on the integration's page.
+
+## Sample ESPHome transmitter
+
+The [`esphome`](esphome) folder has a complete configuration for an ESP32 and a CC1101 module. ESPHome 2026.12.2 accepts
+it as valid.
+
+| File | What it is |
+| --- | --- |
+| `cc1101-esp32.yaml` | The one you install: name, Home Assistant connection, updates |
+| `cc1101-esp32-hardware.yaml` | Pins and Wi-Fi. Change this for another board |
+| `cc1101-radio.package.yaml` | The radio, shared by all boards |
+| `cc1101-self-cal.draft.yaml` | Finds and corrects the radio's own frequency error (draft, tested on one board) |
+| `secrets.yaml.example` | Copy to `secrets.yaml` and fill in |
+
+| CC1101 | ESP32 |
+| --- | --- |
+| VCC | 3.3 V, **not 5 V** |
+| GND | GND |
+| SCK | GPIO18 |
+| MISO (GDO1) | GPIO19 |
+| MOSI | GPIO23 |
+| CSN | GPIO5 |
+| GDO0 | GPIO4 |
+| GDO2 | GPIO16 |
+
+1. Put the files in your ESPHome configuration folder and create `secrets.yaml`.
+2. Connect an antenna to the CC1101, then install: `esphome run cc1101-esp32.yaml`.
+3. Add the board to Home Assistant when it is discovered. It shows up with an **RF Transmitter** entity.
+
+Self-calibration needs internet time and about an hour the first time. The configuration sends at 10 dBm. One of our fans
+also reacted at -10 dBm, so try a lower `output_power` if the board is near the fan. Check the rules for radio
+transmitters where you live.
+
+## Good to know
+
+- **State is assumed.** The fan never answers, so Home Assistant shows what it last sent. If someone uses the physical
+  remote, Home Assistant won't notice.
+- **On and off are separate codes**, not a toggle. Sending "off" to a fan that is already off should do no harm.
+- **Turning the fan on** without a speed uses the last speed, or low the first time.
+- **Dimming and light color** are not supported yet. The codes are known (see below).
+- **If you rename the transmitter's entity ID**, pick it again with **Reconfigure**.
+
+## The signal
+
+A press is one fixed 24-bit code, sent 7 times:
+
+    FC6     5             74
+    fixed   DIP switches  button
+
+The switches are 4 bits, switch 1 first. Up is `0` and down is `1`, so up, down, up, down is `0101` = `5`.
+
+| Button | Byte | Used here |
+| --- | --- | --- |
+| Light on / off | `72` / `71` | yes |
+| Fan high / medium / low / off | `74` / `75` / `76` / `77` | yes |
+| Brightness (repeats while held) | `6E` | no |
+| Light color | `6D` | no |
+| Everything off | `7D` | no |
+| Probably "on" | `7E` | no |
+
+| Property | Value |
+| --- | --- |
+| Frequency | 304.0 MHz |
+| Modulation | On/off keying |
+| Start | 400 µs on |
+| Bit 1 | 800 µs off, 400 µs on |
+| Bit 0 | 400 µs off, 800 µs on |
+| Between repeats | 13.9 ms off |
+
+Speed, brightness and color bytes match all 96 of those [public recordings][flipper], for every switch setting.
+
+## Development
+
+On Linux, macOS or WSL, with Python 3.14:
+
+    uv venv && uv pip install -r requirements-test.txt
+    uv run --no-project pytest
+
+The signal lives in `custom_components/dawnsun_rf_fan/protocol.py`, apart from everything that depends on Home Assistant.
+
+This is an independent project, not affiliated with DawnSun, Hampton Bay, Home Decorators Collection or The Home Depot.
+"DawnSun" comes from the `A25` FCC prefix, which a manual index lists under DawnSun Electronic Technology.
+
+[flipper]: https://github.com/UberGuidoZ/Flipper/tree/main/Sub-GHz/Ceiling_Fans/TX028C-S_Remote
+[flipper-fans]: https://github.com/UberGuidoZ/Flipper/tree/main/Sub-GHz/Ceiling_Fans
+[rniemand]: https://github.com/rniemand/hampton-bay-fan-mqtt
+[blog]: https://hampton-ceilingfans.com/tx028c-s-hampton-bay-remote-compatibility/
+[hd3]: https://community.home-assistant.io/t/hampton-bay-fan-rf-mqtt-bridge/205589/25
+[d0bc]: https://github.com/alexandrezia/hampton-bay-fan-flipper
+[rfp]: https://github.com/home-assistant-libs/rf-protocols

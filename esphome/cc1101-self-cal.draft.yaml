@@ -1,0 +1,154 @@
+# DRAFT, tested on one ESP32 board, sending included. Lets an ESPHome CC1101 board find its own frequency error.
+#
+# Add to a board's config:
+#   packages:
+#     self_cal: !include { file: cc1101-self-cal.draft.yaml, vars: { cs_pin: GPIO15, gdo0_pin: GPIO5 } }
+# and mark the same two pins "allow_other_uses: true" where the board's config already uses them.
+#
+# The board's config must have: spi, wifi, and a number called frequency_offset (ppm) that retunes the radio in on_value.
+# gdo0_pin must be a pin the chip can listen on. Do not use the USB serial input (GPIO3 on an ESP8266).
+# The radio must be in async mode (packet_mode: false), where GDO0 is only needed while sending.
+#
+# How it works: the CC1101 puts one tick per 34667 x 750 of its own crystal cycles on GDO0, about 1 per second.
+# pulse_meter times the ticks with the ESP's crystal, and SNTP shows how far off the ESP's crystal is.
+
+substitutions:
+  cc1101_crystal_mhz: "26.0"    # 27.0 on a few modules
+
+spi_device:
+  - id: cc1101_raw              # a second way to talk to the same chip, for two registers ESPHome has no setting for
+    cs_pin:
+      number: ${cs_pin}
+      allow_other_uses: true
+    spi_mode: MODE0
+    data_rate: 1MHz
+
+interval:
+  # Switches the tick on after startup, and again if a cc1101.reset ever switched it off
+  - interval: 60s
+    startup_delay: 5s
+    then:
+      - script.execute: start_tick
+
+globals:
+  - id: esp_error               # ESP crystal, ppm, + = fast. 0 until internet time has measured it, then remembered
+    type: float
+    restore_value: true
+    initial_value: "0"
+  - id: sync_count
+    type: int
+    initial_value: "0"
+
+script:
+  - id: start_tick
+    then:
+      - lambda: |-
+          auto put = [](uint8_t reg, uint8_t value) {
+            id(cc1101_raw).enable();
+            id(cc1101_raw).write_byte(reg);
+            id(cc1101_raw).write_byte(value);
+            id(cc1101_raw).disable();
+          };
+          auto get = [](uint8_t reg) -> uint8_t {
+            id(cc1101_raw).enable();
+            id(cc1101_raw).write_byte(0x80 | reg);
+            const uint8_t value = id(cc1101_raw).read_byte();
+            id(cc1101_raw).disable();
+            return value;
+          };
+          #ifdef USE_ESP32
+          // The cc1101 component sets up the same pin after pulse_meter, which switches off its interrupt on an ESP32.
+          // Only the interrupt is switched back on here, so a transmitter on this pin keeps its routing.
+          const gpio_num_t pin = (gpio_num_t) atoi(&"${gdo0_pin}"[4]);   // "GPIO4" -> 4
+          gpio_set_intr_type(pin, GPIO_INTR_POSEDGE);
+          gpio_intr_enable(pin);
+          #endif
+          if (get(0x20) == 0x78 && get(0x02) == 0x24) return;   // already on
+          put(0x1E, 0x87); put(0x1F, 0x6B);   // WOREVT: 0x876B = 34667 steps of 750 crystal cycles
+          put(0x20, 0x78);                    // WORCTRL: timer on, locked to the crystal
+          put(0x02, 0x24);                    // IOCFG0: GDO0 shows the timer (WOR_EVNT0)
+
+  - id: apply_offset
+    then:
+      - lambda: |-
+          if (!id(crystal_difference).has_state()) return;
+          const float offset = -(id(crystal_difference).state + id(esp_error));
+          if (fabsf(offset) > 150.0f) return;                              // not believable, leave it alone
+          if (fabsf(offset - id(frequency_offset).state) < 1.0f) return;   // too small to matter, spare the flash
+          auto call = id(frequency_offset).make_call();
+          call.set_value(offset);
+          call.perform();
+
+sensor:
+  - platform: pulse_meter
+    id: crystal_difference
+    name: "CC1101 vs ESP Crystal"
+    entity_category: diagnostic
+    unit_of_measurement: ppm
+    accuracy_decimals: 2
+    pin:
+      number: ${gdo0_pin}
+      allow_other_uses: true
+    internal_filter_mode: EDGE
+    internal_filter: 900ms      # one tick a second, so anything sooner is transmit data
+    timeout: 5min
+    filters:
+      # ticks per minute to ppm; anything a crystal cannot do (missed tick, transmit data) is dropped
+      - lambda: |-
+          const double expected_us = 34667.0 * 750.0 / ${cc1101_crystal_mhz};
+          const float ppm = (x * expected_us / 60e6 - 1.0) * 1e6;
+          if (fabsf(ppm) > 200.0f) return {};
+          return ppm;
+      # A plain average, so the 1 us timing error of each tick cancels out
+      - sliding_window_moving_average:
+          window_size: 30
+          send_every: 30
+          send_first_at: 5
+    on_value:
+      - script.execute: apply_offset
+
+  - platform: template
+    id: esp_error_sensor
+    name: "ESP Crystal Error"
+    entity_category: diagnostic
+    unit_of_measurement: ppm
+    accuracy_decimals: 2
+    update_interval: never
+
+time:
+  # Not the homeassistant time platform: that one only delivers whole seconds
+  - platform: sntp
+    id: internet_time
+    update_interval: 5min
+    on_time_sync:
+      - lambda: |-
+          // Straight after a sync, the difference between internet time and the ESP's own running clock.
+          // How fast that difference grows is the ESP crystal's error.
+          struct timeval tv;
+          gettimeofday(&tv, nullptr);
+          #ifdef USE_ESP8266
+          const int64_t own = micros64();
+          #else
+          const int64_t own = esp_timer_get_time();
+          #endif
+          const int64_t gap = int64_t(tv.tv_sec) * 1000000 + tv.tv_usec - own;
+          // One slow reply can shift a reading by a quarter of a second, so take the middle slope of all pairs of
+          // readings (Theil-Sen), which ignores a few bad ones.
+          static const int KEEP = 37;                                      // 3 hours of syncs
+          static int64_t own_at[KEEP], gap_at[KEEP];
+          static float slope[KEEP * (KEEP - 1) / 2];
+          own_at[id(sync_count) % KEEP] = own; gap_at[id(sync_count) % KEEP] = gap;
+          const int n = std::min(++id(sync_count), KEEP);
+          int pairs = 0;
+          int64_t first = own;
+          for (int i = 0; i < n; i++) {
+            first = std::min(first, own_at[i]);
+            for (int j = 0; j < i; j++) slope[pairs++] = -double(gap_at[i] - gap_at[j]) / double(own_at[i] - own_at[j]) * 1e6;
+          }
+          if (own - first < 3600000000LL) return;                          // under an hour is too coarse
+          std::nth_element(slope, slope + pairs / 2, slope + pairs);
+          const float error = slope[pairs / 2];                            // + = ESP crystal fast
+          if (fabsf(error) > 100.0f) return;
+          id(esp_error) = error;
+          id(esp_error_sensor).publish_state(error);
+          id(apply_offset).execute();

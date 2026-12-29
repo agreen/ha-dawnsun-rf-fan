@@ -1,0 +1,73 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This fan is already set up with that transmitter.",
+      "no_transmitters": "Home Assistant has no radio frequency transmitter yet. Add one first, for example an ESPHome board with a CC1101.",
+      "no_compatible_transmitters": "None of your radio frequency transmitters can send on/off keyed signals at 304 MHz.",
+      "reconfigure_successful": "The fan was updated."
+    },
+    "step": {
+      "user": {
+        "title": "Add a ceiling fan",
+        "description": "Open the battery cover of the fan's remote and copy its four small switches, from left to right.",
+        "data": {
+          "name": "Name",
+          "transmitter": "Radio frequency transmitter",
+          "switch_1": "Switch 1 up (on)",
+          "switch_2": "Switch 2 up (on)",
+          "switch_3": "Switch 3 up (on)",
+          "switch_4": "Switch 4 up (on)"
+        },
+        "data_description": {
+          "transmitter": "The transmitter that will send to this fan. It must be able to send at 304 MHz."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the ceiling fan",
+        "description": "Open the battery cover of the fan's remote and copy its four small switches, from left to right.",
+        "data": {
+          "transmitter": "Radio frequency transmitter",
+          "switch_1": "Switch 1 up (on)",
+          "switch_2": "Switch 2 up (on)",
+          "switch_3": "Switch 3 up (on)",
+          "switch_4": "Switch 4 up (on)"
+        },
+        "data_description": {
+          "transmitter": "The transmitter that will send to this fan. It must be able to send at 304 MHz."
+        }
+      },
+      "ready": {
+        "title": "Test the fan's light?",
+        "description": "The test sends light off, then light on. The light should be on at the end.",
+        "menu_options": {
+          "test": "Send the test",
+          "finish": "Save without testing"
+        }
+      },
+      "tested": {
+        "title": "Did the light react?",
+        "description": "Light off and light on were sent. If nothing happened, check the switches and that the transmitter is in range.",
+        "menu_options": {
+          "finish": "Yes, save",
+          "test": "Send it again",
+          "change": "Change the settings"
+        }
+      },
+      "test_failed": {
+        "title": "The test could not be sent",
+        "description": "Check that the transmitter is online.",
+        "menu_options": {
+          "test": "Try again",
+          "change": "Change the settings"
+        }
+      }
+    }
+  },
+  "entity": {
+    "light": {
+      "light": {
+        "name": "Light"
+      }
+    }
+  }
+}

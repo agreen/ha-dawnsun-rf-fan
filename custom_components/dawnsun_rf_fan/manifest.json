@@ -1,0 +1,12 @@
+{
+  "domain": "dawnsun_rf_fan",
+  "name": "DawnSun RF Ceiling Fan",
+  "codeowners": ["@agreen"],
+  "config_flow": true,
+  "dependencies": ["radio_frequency"],
+  "documentation": "https://github.com/agreen/ha-dawnsun-rf-fan",
+  "integration_type": "device",
+  "iot_class": "assumed_state",
+  "issue_tracker": "https://github.com/agreen/ha-dawnsun-rf-fan/issues",
+  "version": "0.1.0"
+}

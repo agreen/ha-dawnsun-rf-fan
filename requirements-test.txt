@@ -1,0 +1,5 @@
+# The test plugin brings the Home Assistant version it was made for.
+pytest-homeassistant-custom-component==0.13.375
+rf-protocols==4.3.0
+habluetooth==7.2.1
+ruff
