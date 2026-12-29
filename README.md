@@ -104,9 +104,9 @@ Then:
 1. Go to **Settings > Devices & services > Add integration** and search for **DawnSun RF Ceiling Fan**.
 2. Pick the model of your remote.
 3. Pick your transmitter, and your remote's switches from a list that shows the switch positions and the matching code, such as
-   `up, down, up, down = A (039A)`. Either look at the four small switches under the battery cover, or go by the code if
-   you already know it: a received code of `039A8B` means `A`. Up is on. If your code starts with `FC6`, it is written
-   the other way around, see [Old codes](#old-codes).
+   `up, down, up, down = 1010 (039A)`. Either look at the four small switches under the battery cover, or go by the code
+   if you already know it: a received code of `039A8B` is the line with `039A`. Up is on. If your TX028C-S code starts
+   with `FC6`, it is written the other way around, see [Old codes](#old-codes).
 4. Choose **Send the test** to switch the light off and on, or save without testing.
 
 Repeat for each fan. Fans are told apart by their switches, so two fans in range of each other need different settings.
@@ -179,8 +179,9 @@ A press is one fixed 24-bit code, sent 7 times, or for as long as brightness is 
     039     A             8B
     fixed   DIP switches  button
 
-**A long pulse counts as 1** and a short pulse as 0. The switches are 4 bits, switch 1 first. Up (on) is `1` and down is
-`0`, so up, down, up, down is `1010` = `A`.
+**A long pulse counts as 1** on this remote, and a short pulse as 0. That is a choice for each remote, so that its codes
+read naturally. It changes how codes are written, not what is sent. The switches are 4 bits, switch 1 first. Up (on) is
+`1` and down is `0`, so up, down, up, down is `1010` = `A`.
 
 | Button | Byte | Used here |
 | --- | --- | --- |
@@ -202,14 +203,19 @@ A press is one fixed 24-bit code, sent 7 times, or for as long as brightness is 
 
 ### TR220A codes
 
-The start is `000`, the switches are the same 4 bits (on is `1`), and the button is the last byte.
+**A short pulse counts as 1** on this remote, and a long pulse as 0. That way its fan and light codes stay small, and it is
+how Holtek's data sheets, CAME, Flipper and RC Switch read this kind of signal. rtl_433's Ashby Park decoder counts a long
+pulse as 1, so subtract its codes from `FFFFFF` to compare.
+
+The start is `FFF`, then the switches, then the button byte. A switch that is on sends a long pulse here too, which makes it
+a `0`: off, on, on, off is sent as `1001`, so the codes start with `FFF9`. In setup, on is always `1`.
 
 | Button | Byte | Used here |
 | --- | --- | --- |
-| Fan low / medium / high / off | `FC` / `FD` / `FE` / `FF` | yes |
-| Light, O/D switch on D / on O | `E4` / `E5` | `E4` |
-| Power off / on, as reported for other remotes | `64` / `65` | yes |
-| O/D switch moved to O / to D | `68` / `69` | no |
+| Fan off / high / medium / low | `00` / `01` / `02` / `03` | yes |
+| Light, O/D switch on D / on O | `1B` / `1A` | `1B` |
+| Power on / off, as reported for other remotes | `9A` / `9B` | yes |
+| O/D switch moved to O / to D | `97` / `96` | no |
 
 It uses 304.25 MHz, 380 µs short, 766 µs long and 12.65 ms between repeats. The real remote's pulses are a little shorter
 than its pauses, and its repeats vary from 12.3 to 13.4 ms.
@@ -218,7 +224,9 @@ than its pauses, and its repeats vary from 12.3 to 13.4 ms.
 
 Which pulse counts as 1 is only a way of writing things down. Up to version 0.4.0 this project counted a **short** pulse as
 1, and [rniemand's project][rniemand] still does. Every bit is the other way around there, but the signal sent is exactly
-the same. To convert a code, subtract it from `FFFFFF`.
+the same. To convert one of its codes, subtract it from `FFFFFF`.
+
+These are the TX028C-S codes:
 
 | | Old | New |
 | --- | --- | --- |

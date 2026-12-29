@@ -31,7 +31,7 @@ class FakeTransmitter(RadioFrequencyTransmitterEntity):
 
     @property
     def codes(self) -> list[str]:
-        return [f"{c.model.prefix:03X}{c.remote_id:X}{c.button:02X}" for c in self.sent]
+        return [f"{command.code:06X}" for command in self.sent]
 
 
 @pytest.fixture(autouse=True)

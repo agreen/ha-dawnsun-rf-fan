@@ -50,13 +50,13 @@ async def test_add_with_test_and_change(hass, transmitter) -> None:
     assert remote.default is probatio.UNDEFINED
     options = result["data_schema"].schema[remote].config["options"]
     assert len(options) == 16
-    assert options[10] == {"value": "A", "label": "up, down, up, down = A (039A)"}
+    assert options[10] == {"value": "A", "label": "up, down, up, down = 1010 (039A)"}
 
     wrong = {**FORM, "remote": "B"}
     result = await _next(hass, result, wrong)
     assert result["step_id"] == "ready"
     assert result["description_placeholders"] == {
-        "remote": "TX028C-S: up, down, up, up = B (039B)"
+        "remote": "TX028C-S: up, down, up, up = 1011 (039B)"
     }
     assert transmitter.sent == []
 
@@ -113,10 +113,10 @@ async def test_add_tr220a(hass, transmitter) -> None:
     result = await _start_remote(hass, "Office", "tr220a")
     [remote] = [key for key in result["data_schema"].schema if key == "remote"]
     options = result["data_schema"].schema[remote].config["options"]
-    assert options[6] == {"value": "6", "label": "off, on, on, off = 6 (0006)"}
+    assert options[6] == {"value": "6", "label": "off, on, on, off = 0110 (FFF9)"}
     result = await _next(hass, result, {**FORM, "remote": "6"})
     result = await _pick(hass, result, "test")
-    assert transmitter.codes == ["0006E4", "0006E4"]
+    assert transmitter.codes == ["FFF91B", "FFF91B"]
     assert transmitter.sent[0].frequency == 304_250_000
 
     # Another remote starts without the switches of this one

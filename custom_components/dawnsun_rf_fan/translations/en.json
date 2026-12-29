@@ -24,7 +24,7 @@
         },
         "data_description": {
           "transmitter": "The transmitter that will send to this fan. It must be able to send at {frequency} MHz.",
-          "remote": "The part after = is the remote's code, then how all its signals start. For example: {example}."
+          "remote": "After the = are the switches as a number, with 1 for on, and then how all the remote's codes start. For example: {example}."
         }
       },
       "reconfigure": {
@@ -36,7 +36,7 @@
         },
         "data_description": {
           "transmitter": "The transmitter that will send to this fan. It must be able to send at {frequency} MHz.",
-          "remote": "The part after = is the remote's code, then how all its signals start. For example: {example}."
+          "remote": "After the = are the switches as a number, with 1 for on, and then how all the remote's codes start. For example: {example}."
         }
       },
       "ready": {

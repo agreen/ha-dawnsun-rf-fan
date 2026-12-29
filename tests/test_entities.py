@@ -340,7 +340,7 @@ async def test_tr220a(hass, transmitter) -> None:
     for percentage in (33, 66, 100, 0):
         await _call(hass, "fan.office", "set_percentage", percentage=percentage)
     await _call(hass, "button.office_toggle_light", "press")
-    assert transmitter.codes == ["0006FC", "0006FD", "0006FE", "0006FF", "0006E4"]
+    assert transmitter.codes == ["FFF903", "FFF902", "FFF901", "FFF900", "FFF91B"]
 
     transmitter.sent.clear()
     await _call(hass, "fan.office", "set_percentage", percentage=66)
@@ -348,4 +348,4 @@ async def test_tr220a(hass, transmitter) -> None:
     assert hass.states.get("fan.office").state == "off"
     await _call(hass, "switch.office_power", "turn_on")
     assert hass.states.get("fan.office").attributes["percentage"] == 66
-    assert transmitter.codes == ["0006FD", "000664", "000665"]
+    assert transmitter.codes == ["FFF902", "FFF99B", "FFF99A"]

@@ -11,8 +11,8 @@ from custom_components.dawnsun_rf_fan.models import (
     digit_to_switches,
     switches_to_digit,
 )
-from custom_components.dawnsun_rf_fan.rf_codes.prefix_000 import (
-    HamptonBayPrefix000Button,
+from custom_components.dawnsun_rf_fan.rf_codes.prefix_fff import (
+    HamptonBayPrefixFFFButton,
 )
 from custom_components.dawnsun_rf_fan.rf_codes.tx028c import (
     HamptonBayTX028CButton as Button,
@@ -48,12 +48,12 @@ def test_code(switches, button, code) -> None:
 
 
 def test_tr220a_signal() -> None:
-    """Speed 1, received from a TR220A set to off, on, on, off."""
-    command = build_command(HamptonBayPrefix000Button.FAN_LOW, digit_to_switches(6))
+    """Speed 1, received from a TR220A set to off, on, on, off. A short pulse is 1."""
+    command = build_command(HamptonBayPrefixFFFButton.FAN_LOW, digit_to_switches(6))
     assert command.frequency == 304_250_000
     bits = []
-    for bit in f"{0x0006FC:024b}":
-        bits += [-380, 766] if bit == "1" else [-766, 380]
+    for bit in f"{0xFFF903:024b}":
+        bits += [-766, 380] if bit == "1" else [-380, 766]
     assert command.get_raw_timings() == [380, *bits, -12_650]
 
 
@@ -65,11 +65,14 @@ def test_switches_and_digit_match_both_ways() -> None:
 
 
 def test_describe_remote() -> None:
-    assert describe_remote(MODELS["tx028c_s"], 0xA) == "up, down, up, down = A (039A)"
     assert (
-        describe_remote(MODELS["tx028c_s"], 0x0) == "down, down, down, down = 0 (0390)"
+        describe_remote(MODELS["tx028c_s"], 0xA) == "up, down, up, down = 1010 (039A)"
     )
-    assert describe_remote(MODELS["tr220a"], 0x6) == "off, on, on, off = 6 (0006)"
+    assert (
+        describe_remote(MODELS["tx028c_s"], 0x0)
+        == "down, down, down, down = 0000 (0390)"
+    )
+    assert describe_remote(MODELS["tr220a"], 0x6) == "off, on, on, off = 0110 (FFF9)"
 
 
 def test_wrong_number_of_switches() -> None:

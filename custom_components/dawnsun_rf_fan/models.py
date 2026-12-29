@@ -9,12 +9,12 @@ from dataclasses import dataclass, field
 from rf_protocols import ModulationType
 
 from .rf_codes.hampton_bay_fan import HamptonBayFanCommand, HamptonBayFanModel
-from .rf_codes.prefix_000 import TR220A, HamptonBayPrefix000Button
+from .rf_codes.prefix_fff import TR220A, HamptonBayPrefixFFFButton
 from .rf_codes.tx028c import TX028C, HamptonBayTX028CButton
 
 MODULATION = ModulationType.OOK
 
-type Button = HamptonBayTX028CButton | HamptonBayPrefix000Button
+type Button = HamptonBayTX028CButton | HamptonBayPrefixFFFButton
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -23,8 +23,8 @@ class RemoteModel:
 
     name: str
     manufacturer: str
-    signal: HamptonBayFanModel
-    switch_words: tuple[str, str]  # for a switch that sends 1, and one that sends 0
+    signal: HamptonBayFanModel  # also says which pulse is written as 1
+    switch_words: tuple[str, str]  # what on and off are called on this remote
     test: tuple[Button, Button]  # sent during setup, the light ends as it should be
 
     fan_off: Button
@@ -37,7 +37,7 @@ class RemoteModel:
 
 
 _TX028C = HamptonBayTX028CButton
-_PREFIX_000 = HamptonBayPrefix000Button
+_PREFIX_FFF = HamptonBayPrefixFFFButton
 
 DEFAULT_MODEL = "tx028c_s"
 MODELS = {
@@ -59,19 +59,19 @@ MODELS = {
         manufacturer="Chungear",
         signal=TR220A,
         switch_words=("on", "off"),
-        test=(_PREFIX_000.LIGHT_D, _PREFIX_000.LIGHT_D),
-        fan_off=_PREFIX_000.FAN_OFF,
-        speeds=(_PREFIX_000.FAN_LOW, _PREFIX_000.FAN_MEDIUM, _PREFIX_000.FAN_HIGH),
+        test=(_PREFIX_FFF.LIGHT_D, _PREFIX_FFF.LIGHT_D),
+        fan_off=_PREFIX_FFF.FAN_OFF,
+        speeds=(_PREFIX_FFF.FAN_LOW, _PREFIX_FFF.FAN_MEDIUM, _PREFIX_FFF.FAN_HIGH),
         # As owners of an HD3 and a TX028-RS report, which use the same codes
-        power=(_PREFIX_000.POWER_65, _PREFIX_000.POWER_64),
+        power=(_PREFIX_FFF.POWER_ON, _PREFIX_FFF.POWER_OFF),
         # One code for on and off, so the light's state can't be known
-        buttons={"toggle_light": _PREFIX_000.LIGHT_D},
+        buttons={"toggle_light": _PREFIX_FFF.LIGHT_D},
     ),
 }
 
 
 def switches_to_digit(switches: Sequence[bool]) -> int:
-    """Return the remote's own part of the code, 0 to 15 (True = up or on)."""
+    """Return the switches as one number, 0 to 15 (True = up or on = 1)."""
     if len(switches) != 4:
         raise ValueError("expected 4 DIP switches")
     digit = 0
@@ -81,15 +81,17 @@ def switches_to_digit(switches: Sequence[bool]) -> int:
 
 
 def digit_to_switches(digit: int) -> list[bool]:
-    """Return DIP switches 1 to 4 (True = up or on) for the remote's part of the code."""
+    """Return DIP switches 1 to 4 (True = up or on) for their number."""
     return [bool(digit >> position & 1) for position in (3, 2, 1, 0)]
 
 
 def describe_remote(model: RemoteModel, digit: int) -> str:
-    """Return for example: up, down, up, down = A (039A)."""
+    """Return for example: up, down, up, down = 1010 (039A)."""
     on, off = model.switch_words
     switches = ", ".join(on if is_on else off for is_on in digit_to_switches(digit))
-    return f"{switches} = {digit:X} ({model.signal.prefix:03X}{digit:X})"
+    # All codes of a remote start the same, so any button will do
+    start = model.fan_off.to_command(remote_id=digit).code >> 8
+    return f"{switches} = {digit:04b} ({start:04X})"
 
 
 def build_command(

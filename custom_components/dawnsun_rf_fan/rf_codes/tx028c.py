@@ -1,4 +1,8 @@
-"""Hampton Bay TX028C-S ceiling fan remote (FCC ID A25-TX028)."""
+"""Hampton Bay TX028C-S ceiling fan remote (FCC ID A25-TX028).
+
+Owners of a TX028C-S and a TX028C-2 have published the same codes. Other remotes of the
+TX028 family, such as the TX028-RS, use the codes in prefix_fff instead.
+"""
 
 from enum import IntEnum
 
@@ -8,8 +12,8 @@ TX028C = HamptonBayFanModel(
     frequency=304_000_000,
     prefix=0x039,
     start_us=400,
-    short_us=400,
-    long_us=800,
+    zero_us=400,
+    one_us=800,
     frame_gap_us=13_900,
     frame_count=7,
 )
