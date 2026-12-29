@@ -9,7 +9,7 @@
     "step": {
       "user": {
         "title": "Add a ceiling fan",
-        "description": "Which remote does the fan have? Go by the exact model on the label, on the back or inside the battery cover. Don't go by the FCC ID, because remotes with the same FCC ID can use different codes.",
+        "description": "Which remote does the fan have? Go by the exact model on the label, on the back or inside the battery cover. Don't go by the FCC ID, because remotes with the same FCC ID can use different codes.\n\nIf your model isn't listed, try TX028C-S first if the remote has a button for the light's color, or a C after the number. Otherwise try TR220A first. If the test does nothing, try the other one.",
         "data": {
           "name": "Name",
           "model": "Remote"

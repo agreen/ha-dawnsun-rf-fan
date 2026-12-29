@@ -27,8 +27,35 @@ This is an unofficial project. It is not affiliated with DawnSun, Hampton Bay, H
 ## Which fans does it work with?
 
 Look at the label on the back of the remote or inside its battery cover. The remote matters more than the name of the fan.
-Go by the model, **TX028C-S** or **TR220A**. Don't go by the FCC ID: remotes with `A25-TX028` use at least
-two different sets of codes.
+
+### Which remote do I pick?
+
+Setup offers two remotes, which stand for two sets of codes. **Go by the exact model first:**
+
+| Your remote | Pick | How we know |
+| --- | --- | --- |
+| TX028C-S | TX028C-S | Received from our own, and published by others |
+| TX028C-2 | TX028C-S | [Published by an owner][spetry] |
+| TR220A | TR220A | Received from our own |
+| TR223A | TR220A | Received from our own. Its timer and wavy buttons aren't supported yet |
+| TX028-RS, HD3 | TR220A | Published by owners ([TX028-RS][rs], [HD3][hd3]) |
+| TX028-N, TX029 | probably TR220A | Our reading of the signal plots in their FCC filings |
+| TX031 | maybe TR220A | The same, but its signal starts with a longer pulse, so it may not work |
+
+**If your model isn't listed,** look at the remote:
+
+1. It has a button that changes the **light's color**, or a **C** after the number, as in TX028**C**: try **TX028C-S** first.
+2. It has an **O/D** (dimmer) switch: try **TR220A** first.
+3. Neither: try **TR220A** first.
+
+If the test during setup does nothing, go back and try the other one. We expect a fan to ignore the wrong codes, but
+haven't tested that on every fan.
+
+- That the C stands for color is our guess, from only two models.
+- An LED light alone doesn't tell you. The TX028-RS came with an LED fan and uses the TR220A's codes.
+- The FCC ID doesn't tell you either. `A25-TX028` covers remotes of both kinds.
+
+### What has been tested
 
 | Fan or remote | Light | Fan speeds | Based on |
 | --- | --- | --- | --- |
@@ -61,8 +88,9 @@ light and power codes match rtl_433's [published decoder][ashby] for a Hampton B
 It sends the light code of a remote whose O/D switch is on D. Hampton Bay's manual for a similar remote (TR221A) says D is for
 dimmable bulbs and O for others.
 
-Two other remotes are reported to use these codes, so they may work if you pick TR220A. Nobody has tried it:
+These remotes use the same codes, so they may work if you pick TR220A. Nobody has tried it with this integration:
 
+- **TR223A**, received at 304.19 MHz. Its timer and wavy buttons aren't supported yet
 - [**HD3**][hd3], also at 304.25 MHz
 - [**TX028-RS**][rs], near 304.05 MHz as far as its owner could tell. That owner never got a transmitter to control the fan
 
@@ -73,7 +101,7 @@ If you have one of these remotes, please
 
 | Remote | Why |
 | --- | --- |
-| Other TX028 versions (TX028C-L, -N, -R and so on) | Unknown. In the FCC test reports for `A25-TX028` (page 19) and `A25-TXO28` (page 23), the plots of a TX028-N appear to show the TR220A's codes. That is our reading of the plots, not something the reports state. Sellers disagree on whether these remotes are interchangeable |
+| Other TX028 versions (TX028C-L, -N, -R and so on) | Unknown, see [Which remote do I pick?](#which-remote-do-i-pick). For the TX028-N, the plots in the FCC test reports for `A25-TX028` (page 19) and `A25-TXO28` (page 23) appear to show the TR220A's codes. That is our reading of the plots, not something the reports state. Sellers disagree on whether these remotes are interchangeable |
 | Hampton Bay remotes with 12-bit codes, CHQ8BT7030T | [Recordings][flipper-fans] show a different, shorter code |
 | Hampton Bay remotes with codes starting `D0BC` | [Similar signal][d0bc], different codes and timing |
 | Harbor Breeze remotes with an `A25` FCC ID | Same way of sending bits, but different codes, frequency (315 MHz) and timing (about 440 to 490 / 880 to 950 µs). Home Assistant's [rf-protocols][rfp] library has its codes |
@@ -102,7 +130,7 @@ configuration, then restart Home Assistant.
 Then:
 
 1. Go to **Settings > Devices & services > Add integration** and search for **DawnSun RF Ceiling Fan**.
-2. Pick the model of your remote.
+2. Pick the model of your remote. If it isn't listed, see [Which remote do I pick?](#which-remote-do-i-pick)
 3. Pick your transmitter, and your remote's switches from a list that shows the switch positions and the matching code, such as
    `up, down, up, down = 1010 (FC65)`. Either look at the four small switches under the battery cover, or go by the code
    if you already know it: a received code of `FC6574` is the line with `FC65`. Up is on.
