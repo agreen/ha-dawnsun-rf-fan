@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/agreen/ha-dawnsun-rf-fan/main/custom_components/dawnsun_rf_fan/brand/icon.png" alt="" width="96" align="right">
+
 # DawnSun RF Ceiling Fan for Home Assistant
 
 Control ceiling fans that use the **TX028C-S** remote (304 MHz, FCC ID `A25-TX028`), sold with Hampton Bay and Home
@@ -14,9 +16,11 @@ There are two parts:
    [radio frequency](https://www.home-assistant.io/integrations/radio_frequency/) platform that can send on/off keyed
    signals at 304 MHz should do.
 
-> **Status: early.** The light codes have switched real fans. The fan speed codes were received from a real remote, but
-> have not been sent to a fan yet. This integration has passed its tests with a simulated transmitter, and has not
-> run a real fan yet.
+> **Status: early test version.** No real fan has been controlled through this integration yet. It has only been run
+> against a simulated transmitter. The same light codes, sent by test firmware, have switched two real fans. The fan speed
+> codes were received from a real remote but have never been sent to a fan.
+
+This is an unofficial project. It is not affiliated with DawnSun, Hampton Bay, Home Decorators Collection or The Home Depot.
 
 ## Which fans does it work with?
 
@@ -52,15 +56,21 @@ YG630BN and YG630MBK, and Mena 54 in. as TX028C-S fans. It gives no source.
 With an RTL-SDR and [rtl_433](https://github.com/merbanan/rtl_433), run `rtl_433 -c tools/tx028.conf` and press a button.
 If the code starts with `FC6` and ends in a byte from the [table below](#the-signal), your fan should work. Please open an
 issue with your fan's model, the remote's label and what worked, so the table can grow.
+There is a [form for it](https://github.com/agreen/ha-dawnsun-rf-fan/issues/new?template=fan-report.yml).
 
 ## Install
 
 You need Home Assistant **2026.10 or later** and a transmitter that can send at 304 MHz.
 
+**With HACS** (called *Marketplace* in Home Assistant 2026.11 and later):
+
+[![Open this repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=agreen&repository=ha-dawnsun-rf-fan&category=integration)
+
+Or open the three-dot menu, choose **Custom repositories**, and add `https://github.com/agreen/ha-dawnsun-rf-fan` with
+type *Integration*. Download it, then restart Home Assistant.
+
 **By hand:** copy `custom_components/dawnsun_rf_fan` into the `custom_components` folder of your Home Assistant
 configuration, then restart Home Assistant.
-
-**With HACS:** add this repository as a custom repository of type *Integration*. HACS can only do this for public repositories.
 
 Then:
 
@@ -74,35 +84,38 @@ To change the switches or transmitter later, use **Reconfigure** on the integrat
 
 ## Sample ESPHome transmitter
 
-The [`esphome`](esphome) folder has a complete configuration for an ESP32 and a CC1101 module. ESPHome 2026.12.2 accepts
-it as valid.
+This is a complete configuration for an ESP32 with a CC1101 radio module. It uses the
+[esphome-cc1101-rf-proxy](https://github.com/agreen/esphome-cc1101-rf-proxy) package, whose README has the wiring, other
+boards and settings. The package needs ESPHome 2026.12 or later.
 
-| File | What it is |
-| --- | --- |
-| `cc1101-esp32.yaml` | The one you install: name, Home Assistant connection, updates |
-| `cc1101-esp32-hardware.yaml` | Pins and Wi-Fi. Change this for another board |
-| `cc1101-radio.package.yaml` | The radio, shared by all boards |
-| `cc1101-self-cal.draft.yaml` | Finds and corrects the radio's own frequency error (draft, tested on one board) |
-| `secrets.yaml.example` | Copy to `secrets.yaml` and fill in |
+```yaml
+esphome:
+  name: rf-proxy-esp32
+  friendly_name: RF Proxy ESP32
 
-| CC1101 | ESP32 |
-| --- | --- |
-| VCC | 3.3 V, **not 5 V** |
-| GND | GND |
-| SCK | GPIO18 |
-| MISO (GDO1) | GPIO19 |
-| MOSI | GPIO23 |
-| CSN | GPIO5 |
-| GDO0 | GPIO4 |
-| GDO2 | GPIO16 |
+logger:
 
-1. Put the files in your ESPHome configuration folder and create `secrets.yaml`.
-2. Connect an antenna to the CC1101, then install: `esphome run cc1101-esp32.yaml`.
-3. Add the board to Home Assistant when it is discovered. It shows up with an **RF Transmitter** entity.
+api:
+  encryption:
+    key: !secret api_encryption_key
 
-Self-calibration needs internet time and about an hour the first time. The configuration sends at 10 dBm. One of our fans
-also reacted at -10 dBm, so try a lower `output_power` if the board is near the fan. Check the rules for radio
-transmitters where you live.
+ota:
+  - platform: esphome
+    encryption:
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+packages:
+  rf_proxy: github://agreen/esphome-cc1101-rf-proxy/boards/esp32-wroom.yaml@main
+```
+
+Power the CC1101 from **3.3 V, not 5 V**, and connect an antenna before sending. Once Home Assistant has added the board,
+pick its **RF Transmitter** when you set up a fan.
+
+If a fan doesn't react, the radio module may be off frequency. The package has a **Frequency Offset** setting for that.
+Check the rules for radio transmitters where you live.
 
 ## Good to know
 
@@ -151,8 +164,8 @@ On Linux, macOS or WSL, with Python 3.14:
 
 The signal lives in `custom_components/dawnsun_rf_fan/protocol.py`, apart from everything that depends on Home Assistant.
 
-This is an independent project, not affiliated with DawnSun, Hampton Bay, Home Decorators Collection or The Home Depot.
-"DawnSun" comes from the `A25` FCC prefix, which a manual index lists under DawnSun Electronic Technology.
+"DawnSun" comes from the `A25` FCC prefix, which a manual index lists under DawnSun Electronic Technology. The icon is
+original artwork ([source](assets/icon.svg)). Licensed under [MIT](LICENSE).
 
 [flipper]: https://github.com/UberGuidoZ/Flipper/tree/main/Sub-GHz/Ceiling_Fans/TX028C-S_Remote
 [flipper-fans]: https://github.com/UberGuidoZ/Flipper/tree/main/Sub-GHz/Ceiling_Fans

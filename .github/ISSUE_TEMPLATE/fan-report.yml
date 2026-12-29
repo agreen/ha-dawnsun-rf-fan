@@ -1,0 +1,33 @@
+name: Fan report
+description: Tell us whether your fan works, so it can be added to the compatibility table.
+title: "Fan report: "
+labels: ["fan report"]
+body:
+  - type: input
+    id: fan
+    attributes:
+      label: Fan brand and model
+    validations:
+      required: true
+  - type: input
+    id: remote
+    attributes:
+      label: Remote model and FCC ID
+      description: From the label on the back or inside the battery cover.
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What worked?
+      options:
+        - label: Light on
+        - label: Light off
+        - label: Fan high
+        - label: Fan medium
+        - label: Fan low
+        - label: Fan off
+  - type: textarea
+    id: notes
+    attributes:
+      label: Transmitter, codes you received, anything else

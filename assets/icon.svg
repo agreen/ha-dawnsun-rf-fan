@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<!-- Original artwork: a ceiling fan seen from below, with radio waves between the blades -->
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f7a8c"/><stop offset="1" stop-color="#12384f"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#b)"/>
+<g fill="none" stroke="#7fd1de" stroke-width="16" stroke-linecap="round"><path d="M337.9 179.6 A112 112 0 0 1 366.6 238.5"/><path d="M367.2 152.3 A152 152 0 0 1 406.1 232.2"/><path d="M396.4 125.1 A192 192 0 0 1 445.6 226.0"/><path d="M281.2 365.1 A112 112 0 0 1 215.9 360.6"/><path d="M290.2 404.1 A152 152 0 0 1 201.5 397.9"/><path d="M299.2 443.1 A192 192 0 0 1 187.2 435.2"/><path d="M148.9 223.3 A112 112 0 0 1 185.5 169.0"/><path d="M110.6 211.6 A152 152 0 0 1 160.3 137.9"/><path d="M72.4 199.9 A192 192 0 0 1 135.2 106.8"/></g>
+<g fill="#ffffff"><g transform="rotate(0 256 256)"><path d="M238 226 C 200 150 206 74 262 52 C 318 60 330 140 280 224 Z"/></g><g transform="rotate(120 256 256)"><path d="M238 226 C 200 150 206 74 262 52 C 318 60 330 140 280 224 Z"/></g><g transform="rotate(240 256 256)"><path d="M238 226 C 200 150 206 74 262 52 C 318 60 330 140 280 224 Z"/></g></g>
+<circle cx="256" cy="256" r="58" fill="#12384f"/><circle cx="256" cy="256" r="44" fill="#ffc94d"/>
+</svg>
