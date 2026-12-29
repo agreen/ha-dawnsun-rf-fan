@@ -1,4 +1,4 @@
-"""The DawnSun RF Ceiling Fan integration."""
+"""The RF Ceiling Fan integration."""
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant

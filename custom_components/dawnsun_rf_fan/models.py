@@ -22,7 +22,6 @@ class RemoteModel:
     """One remote. What is left empty gets no entity."""
 
     name: str
-    manufacturer: str
     signal: HamptonBayFanModel
     switch_words: tuple[str, str]  # what on and off are called on this remote
     test: tuple[Button, Button]  # sent during setup, the light ends as it should be
@@ -43,7 +42,6 @@ DEFAULT_MODEL = "tx028c_s"
 MODELS = {
     DEFAULT_MODEL: RemoteModel(
         name="TX028C-S",
-        manufacturer="DawnSun",
         signal=TX028C,
         switch_words=("up", "down"),
         test=(_TX028C.LIGHT_OFF, _TX028C.LIGHT_ON),
@@ -56,7 +54,6 @@ MODELS = {
     ),
     "tr220a": RemoteModel(
         name="TR220A",
-        manufacturer="Chungear",
         signal=TR220A,
         switch_words=("on", "off"),
         test=(_PREFIX_FFF.LIGHT_D, _PREFIX_FFF.LIGHT_D),

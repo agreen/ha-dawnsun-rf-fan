@@ -1,6 +1,6 @@
 <img src="https://raw.githubusercontent.com/agreen/ha-dawnsun-rf-fan/main/custom_components/dawnsun_rf_fan/brand/icon.png" alt="" width="96" align="right">
 
-# DawnSun RF Ceiling Fan for Home Assistant
+# RF Ceiling Fan for Home Assistant
 
 Control ceiling fans that use the **TX028C-S** remote (304 MHz), sold with Hampton Bay and Home
 Decorators Collection fans. The **TR220A** remote (304.25 MHz) is included too, but has not been tried on a fan yet.
@@ -20,7 +20,8 @@ There are two parts:
    signals at 304 MHz should do.
 
 > **Status: early test version.** One real fan has been controlled through this integration, and its owner reported that
-> it works, including power on and off. The color and brightness buttons are new and have not been tried on a fan yet.
+> it works, including power on and off. The color and brightness buttons have not been tried on a fan yet, and neither has
+> the TR220A setting.
 
 This is an unofficial project. It is not affiliated with DawnSun, Hampton Bay, Home Decorators Collection or The Home Depot.
 
@@ -129,7 +130,7 @@ configuration, then restart Home Assistant.
 
 Then:
 
-1. Go to **Settings > Devices & services > Add integration** and search for **DawnSun RF Ceiling Fan**.
+1. Go to **Settings > Devices & services > Add integration** and search for **RF Ceiling Fan**.
 2. Pick the model of your remote. If it isn't listed, see [Which remote do I pick?](#which-remote-do-i-pick)
 3. Pick your transmitter, and your remote's switches from a list that shows the switch positions and the matching code, such as
    `up, down, up, down = 1010 (FC65)`. Either look at the four small switches under the battery cover, or go by the code
@@ -263,7 +264,8 @@ On Linux, macOS or WSL, with Python 3.14:
 The signals live in `custom_components/dawnsun_rf_fan/rf_codes`, and what each remote can do in `models.py`. Neither depends on
 Home Assistant itself. To add a remote with the same kind of signal, add its codes there and an entry to `MODELS`.
 
-"DawnSun" comes from the `A25` FCC prefix, which a manual index lists under DawnSun Electronic Technology. The icon is
+Up to version 0.4.0 this integration was called DawnSun RF Ceiling Fan, after a maker of these remotes. The repository and
+the internal name `dawnsun_rf_fan` still carry it, because changing those would disconnect fans already set up. The icon is
 original artwork ([source](assets/icon.svg)). Licensed under [MIT](LICENSE).
 
 [ashby]: https://github.com/merbanan/rtl_433/blob/master/conf/hamptonbay-ceilingfan.conf

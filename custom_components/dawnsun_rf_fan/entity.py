@@ -56,7 +56,7 @@ class DawnSunEntity(RestoreEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,
-            manufacturer=self._model.manufacturer,
+            manufacturer=None,  # not known, and older versions named one
             model=f"{self._model.name} compatible fan",
         )
 

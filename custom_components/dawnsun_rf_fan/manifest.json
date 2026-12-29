@@ -1,6 +1,6 @@
 {
   "domain": "dawnsun_rf_fan",
-  "name": "DawnSun RF Ceiling Fan",
+  "name": "RF Ceiling Fan",
   "categories": ["climate.fans_ventilation", "lighting.bulbs_lamps"],
   "codeowners": ["@agreen"],
   "config_flow": true,
@@ -10,5 +10,5 @@
   "integration_type": "device",
   "iot_class": "assumed_state",
   "issue_tracker": "https://github.com/agreen/ha-dawnsun-rf-fan/issues",
-  "version": "0.4.0"
+  "version": "0.5.0"
 }

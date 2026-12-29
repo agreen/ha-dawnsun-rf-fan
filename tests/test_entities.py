@@ -3,6 +3,7 @@
 import pytest
 from homeassistant.core import State
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
@@ -193,6 +194,11 @@ async def test_update_from_0_3_0(hass, hass_storage, transmitter) -> None:
     entry = MockConfigEntry(domain=DOMAIN, title="Bedroom", data=old_data)
     assert (entry.version, entry.minor_version) == (1, 1)
     entry.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+        manufacturer="DawnSun",
+    )
     registry = er.async_get(hass)
     for domain, suffix, name in (
         ("button", "_power_on", "bedroom_power_on"),
@@ -223,6 +229,8 @@ async def test_update_from_0_3_0(hass, hass_storage, transmitter) -> None:
     await _setup(hass, entry)
     assert entry.data == {"model": "tx028c_s", **old_data}
     assert entry.minor_version == 2
+    [device] = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    assert device.manufacturer is None
     assert _states(hass) == ("on", "off", "on")
     await _call(hass, FAN, "turn_on")
     assert transmitter.codes == ["FC6575"]

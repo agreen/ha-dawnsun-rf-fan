@@ -1,9 +1,10 @@
-"""Constants for the DawnSun RF Ceiling Fan integration."""
+"""Constants for the RF Ceiling Fan integration."""
 
 from typing import Final
 
+# The first name of this integration. Changing it would disconnect fans already set up.
 DOMAIN: Final = "dawnsun_rf_fan"
-NAME: Final = "DawnSun RF Ceiling Fan"
+NAME: Final = "RF Ceiling Fan"
 
 CONF_MODEL: Final = "model"  # a key of MODELS
 CONF_TRANSMITTER: Final = "transmitter"
