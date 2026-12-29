@@ -37,7 +37,7 @@ class Button(IntEnum):
     FAN_LOW = 0x76
     FAN_OFF = 0x77
     POWER_OFF = 0x7D
-    POWER_ON = 0x7E  # not confirmed on our own fans yet
+    POWER_ON = 0x7E
 
 
 def switches_to_digit(switches: Sequence[bool]) -> int:

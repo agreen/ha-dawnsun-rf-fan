@@ -1,13 +1,23 @@
-"""The fan and light entities."""
+"""The entities of a fan."""
 
 import pytest
+from homeassistant.core import State
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_mock_load_restore_state_from_storage,
+)
 
 from custom_components.dawnsun_rf_fan.const import DOMAIN
 
 FAN = "fan.bedroom"
 LIGHT = "light.bedroom_light"
+POWER = "switch.bedroom_power"
+COLOR = "button.bedroom_change_light_color"
+BRIGHTNESS = "button.bedroom_change_brightness"
+HOLD = "number.bedroom_brightness_hold_time"
 TRANSMITTER = "radio_frequency.fake"
 SWITCHES = {"switch_1": True, "switch_2": False, "switch_3": True, "switch_4": False}
 
@@ -39,9 +49,6 @@ async def test_light(hass, transmitter, entry) -> None:
     await _setup(hass, entry)
     await _call(hass, LIGHT, "turn_on")
     assert hass.states.get(LIGHT).state == "on"
-    # Shown as a normal switch, not as separate on and off buttons
-    for entity_id in (FAN, LIGHT):
-        assert "assumed_state" not in hass.states.get(entity_id).attributes
     await _call(hass, LIGHT, "turn_off")
     assert hass.states.get(LIGHT).state == "off"
     assert transmitter.codes == ["FC6572", "FC6571"]
@@ -96,36 +103,118 @@ async def test_restore(hass, transmitter, entry) -> None:
     assert transmitter.codes == ["FC6577", "FC6575"]
 
 
-async def test_power_off(hass, transmitter, entry) -> None:
+def _states(hass) -> tuple[str, str, str]:
+    return tuple(hass.states.get(entity_id).state for entity_id in (POWER, FAN, LIGHT))
+
+
+async def _reload(hass, entry) -> None:
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_new_fan_is_off(hass, transmitter, entry) -> None:
+    await _setup(hass, entry)
+    assert _states(hass) == ("off", "off", "off")
+    # Shown as normal switches, not as separate on and off buttons
+    for entity_id in (POWER, FAN, LIGHT):
+        assert "assumed_state" not in hass.states.get(entity_id).attributes
+
+
+async def test_power_follows_fan_and_light(hass, transmitter, entry) -> None:
+    await _setup(hass, entry)
+    await _call(hass, LIGHT, "turn_on")
+    await _call(hass, FAN, "turn_on")
+    await _call(hass, LIGHT, "turn_off")
+    assert _states(hass) == ("on", "on", "off")
+    await _call(hass, FAN, "turn_off")
+    assert _states(hass) == ("off", "off", "off")
+
+
+@pytest.mark.parametrize("reload", [False, True])
+async def test_power_brings_back_what_was_on(hass, transmitter, entry, reload) -> None:
     await _setup(hass, entry)
     await _call(hass, FAN, "set_percentage", percentage=66)
     await _call(hass, LIGHT, "turn_on")
     transmitter.sent.clear()
-    await _call(hass, "button.bedroom_power_off", "press")
-    assert transmitter.codes == ["FC657D"]
-    assert hass.states.get(FAN).state == "off"
-    assert hass.states.get(LIGHT).state == "off"
-    await _call(hass, FAN, "turn_on")
-    assert transmitter.codes[-1] == "FC6575"
+    await _call(hass, POWER, "turn_off")
+    await _call(hass, POWER, "turn_off")
+    assert _states(hass) == ("off", "off", "off")
+    if reload:
+        await _reload(hass, entry)
+        assert _states(hass) == ("off", "off", "off")
+    await _call(hass, POWER, "turn_on")
+    assert _states(hass) == ("on", "on", "on")
+    assert hass.states.get(FAN).attributes["percentage"] == 66
+    assert transmitter.codes == ["FC657D", "FC657D", "FC657E"]
 
 
-async def test_power_on_makes_state_unknown(hass, transmitter, entry) -> None:
+async def test_power_brings_back_only_what_was_on(hass, transmitter, entry) -> None:
     await _setup(hass, entry)
-    await _call(hass, "button.bedroom_power_off", "press")
-    await _call(hass, "button.bedroom_power_on", "press")
-    assert transmitter.codes == ["FC657D", "FC657E"]
-    assert hass.states.get(FAN).state == "unknown"
-    assert hass.states.get(LIGHT).state == "unknown"
-
-    assert await hass.config_entries.async_reload(entry.entry_id)
-    await hass.async_block_till_done()
-    assert hass.states.get(FAN).state == "unknown"
-    assert hass.states.get(LIGHT).state == "unknown"
-
-    await _call(hass, FAN, "turn_off")
     await _call(hass, LIGHT, "turn_on")
-    assert hass.states.get(FAN).state == "off"
-    assert hass.states.get(LIGHT).state == "on"
+    await _call(hass, POWER, "turn_off")
+    await _call(hass, POWER, "turn_on")
+    assert _states(hass) == ("on", "off", "on")
+
+
+async def test_power_on_with_nothing_on_before(hass, transmitter, entry) -> None:
+    await _setup(hass, entry)
+    await _call(hass, POWER, "turn_on")
+    assert _states(hass) == ("on", "off", "off")
+    await _reload(hass, entry)
+    assert _states(hass) == ("on", "off", "off")
+    await _call(hass, LIGHT, "turn_on")
+    await _call(hass, LIGHT, "turn_off")
+    assert _states(hass) == ("off", "off", "off")
+
+
+async def test_state_survives_restart_while_offline(hass, transmitter, entry) -> None:
+    await _setup(hass, entry)
+    await _call(hass, FAN, "set_percentage", percentage=100)
+    hass.states.async_set(TRANSMITTER, "unavailable")
+    await hass.async_block_till_done()
+    assert hass.states.get(FAN).state == "unavailable"
+    await _reload(hass, entry)
+    hass.states.async_set(TRANSMITTER, "unknown")
+    await hass.async_block_till_done()
+    assert _states(hass) == ("on", "on", "off")
+    assert hass.states.get(FAN).attributes["percentage"] == 100
+
+
+async def test_update_from_0_3_0(hass, hass_storage, transmitter, entry) -> None:
+    """Unknown states become off, and the two power buttons go away."""
+    registry = er.async_get(hass)
+    for domain, suffix, name in (
+        ("button", "_power_on", "bedroom_power_on"),
+        ("button", "_power_off", "bedroom_power_off"),
+        ("fan", "", "bedroom"),
+        ("light", "", "bedroom_light"),
+    ):
+        registry.async_get_or_create(
+            domain,
+            DOMAIN,
+            f"{entry.entry_id}{suffix}",
+            config_entry=entry,
+            suggested_object_id=name,
+        )
+    now = dt_util.utcnow().isoformat()
+    hass_storage["core.restore_state"] = {
+        "version": 1,
+        "key": "core.restore_state",
+        "data": [
+            {"state": state.as_dict(), "extra_data": extra, "last_seen": now}
+            for state, extra in (
+                (State(FAN, "unknown"), {"last_speed": 0x75}),
+                (State(LIGHT, "on"), None),
+            )
+        ],
+    }
+    await async_mock_load_restore_state_from_storage(hass)
+    await _setup(hass, entry)
+    assert _states(hass) == ("on", "off", "on")
+    await _call(hass, FAN, "turn_on")
+    assert transmitter.codes == ["FC6575"]
+    buttons = [e for e in registry.entities if e.startswith("button.")]
+    assert sorted(buttons) == [BRIGHTNESS, COLOR]
 
 
 async def test_power_only_affects_its_own_fan(hass, transmitter, entry) -> None:
@@ -138,17 +227,18 @@ async def test_power_only_affects_its_own_fan(hass, transmitter, entry) -> None:
     other.add_to_hass(hass)
     await _setup(hass, other)
     await _call(hass, LIGHT, "turn_on")
-    await _call(hass, "button.office_power_off", "press")
+    assert hass.states.get("switch.office_power").state == "off"
+    await _call(hass, "switch.office_power", "turn_off")
     assert hass.states.get(LIGHT).state == "on"
 
 
-async def test_failed_power_off_keeps_state(hass, transmitter, entry) -> None:
+async def test_failed_power_keeps_state(hass, transmitter, entry) -> None:
     await _setup(hass, entry)
     await _call(hass, LIGHT, "turn_on")
     transmitter.fail = True
     with pytest.raises(HomeAssistantError):
-        await _call(hass, "button.bedroom_power_off", "press")
-    assert hass.states.get(LIGHT).state == "on"
+        await _call(hass, POWER, "turn_off")
+    assert _states(hass) == ("on", "off", "on")
 
 
 async def test_failed_send_keeps_state(hass, transmitter, entry) -> None:
@@ -169,11 +259,6 @@ async def test_follows_transmitter_availability_and_unloads(
     assert hass.states.get(FAN).state == "unavailable"
     assert hass.states.get(LIGHT).state == "unavailable"
     assert await hass.config_entries.async_unload(entry.entry_id)
-
-
-COLOR = "button.bedroom_change_light_color"
-BRIGHTNESS = "button.bedroom_change_brightness"
-HOLD = "number.bedroom_brightness_hold_time"
 
 
 async def test_color(hass, transmitter, entry) -> None:

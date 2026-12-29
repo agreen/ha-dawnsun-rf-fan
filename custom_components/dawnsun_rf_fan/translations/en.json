@@ -61,12 +61,6 @@
   },
   "entity": {
     "button": {
-      "power_on": {
-        "name": "Power on"
-      },
-      "power_off": {
-        "name": "Power off"
-      },
       "change_color": {
         "name": "Change light color"
       },
@@ -82,6 +76,11 @@
     "number": {
       "brightness_hold": {
         "name": "Brightness hold time"
+      }
+    },
+    "switch": {
+      "power": {
+        "name": "Power"
       }
     }
   }

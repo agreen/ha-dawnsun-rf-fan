@@ -8,7 +8,7 @@ Decorators Collection fans. Each fan becomes a device in Home Assistant with:
 - a **fan**: off, low, medium, high
 - a **light**: on, off
 - **Change light color** and **Change brightness** buttons, with a **Brightness hold time** setting
-- **Power on** and **Power off** buttons for the motor and light together
+- a **Power** switch for the motor and light together
 
 There are two parts:
 
@@ -19,7 +19,7 @@ There are two parts:
    signals at 304 MHz should do.
 
 > **Status: early test version.** One real fan has been controlled through this integration, and its owner reported that
-> it works. The power, color and brightness buttons came later, and nobody has reported trying them on a fan yet.
+> it works, including power on and off. The color and brightness buttons are new and have not been tried on a fan yet.
 
 This is an unofficial project. It is not affiliated with DawnSun, Hampton Bay, Home Decorators Collection or The Home Depot.
 
@@ -132,8 +132,8 @@ If the board can't join your Wi-Fi, it opens a hotspot without a password. The p
 
 - **The state is a best guess.** The fan never reports back, so Home Assistant shows what it last sent. If someone uses
   the physical remote, or the fan misses a signal, Home Assistant won't notice.
-- **Power on leaves the state unknown.** We don't know which speed and light setting the fan comes back with, so the fan
-  and light show as unknown until you next use them. Power off shows both as off.
+- **Power** has its own codes for on and off, and shows as on while the fan or light is on. After you turn it back on,
+  Home Assistant shows what was on before. On our first fan the speed did come back; the light is assumed to do the same.
 - **On and off are separate codes**, not a toggle. Sending "off" to a fan that is already off should do no harm.
 - **Turning the fan on** without a speed uses the last speed, or low the first time.
 - **Brightness and color are buttons, not a slider or a color picker.** The remote only has "change" buttons, and the
@@ -160,7 +160,7 @@ The switches are 4 bits, switch 1 first. Up is `0` and down is `1`, so up, down,
 | Brightness (repeats while held) | `6E` | yes |
 | Light color (next one) | `6D` | yes |
 | Power off (motor and light) | `7D` | yes |
-| Power on | `7E` | yes, unconfirmed |
+| Power on | `7E` | yes |
 
 | Property | Value |
 | --- | --- |
@@ -170,9 +170,6 @@ The switches are 4 bits, switch 1 first. Up is `0` and down is `1`, so up, down,
 | Bit 1 | 800 µs off, 400 µs on |
 | Bit 0 | 400 µs off, 800 µs on |
 | Between repeats | 13.9 ms off |
-
-`7E` was received from our remote, but its button wasn't noted. [rniemand's project][rniemand] also reads it as the fan
-coming back on.
 
 Speed, brightness and color bytes match all 96 of those [public recordings][flipper], for every switch setting.
 

@@ -1,12 +1,6 @@
 {
   "entity": {
     "button": {
-      "power_on": {
-        "default": "mdi:power-on"
-      },
-      "power_off": {
-        "default": "mdi:power-off"
-      },
       "change_color": {
         "default": "mdi:palette"
       },
@@ -17,6 +11,11 @@
     "number": {
       "brightness_hold": {
         "default": "mdi:timer-outline"
+      }
+    },
+    "switch": {
+      "power": {
+        "default": "mdi:power"
       }
     }
   }

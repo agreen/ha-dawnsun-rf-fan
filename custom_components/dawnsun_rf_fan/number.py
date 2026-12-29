@@ -37,7 +37,6 @@ class DawnSunHoldTime(DawnSunEntity, RestoreNumber):
         """Initialize the number."""
         super().__init__(entry)
         self._attr_unique_id = f"{entry.entry_id}_brightness_hold"
-        self._data = entry.runtime_data
 
     @property
     @override

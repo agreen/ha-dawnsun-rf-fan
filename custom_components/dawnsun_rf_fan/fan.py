@@ -3,17 +3,14 @@
 from typing import Any, override
 
 from homeassistant.components.fan import FanEntity, FanEntityFeature
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.restore_state import ExtraStoredData, RestoredExtraData
 from homeassistant.util.percentage import (
     ordered_list_item_to_percentage,
     percentage_to_ordered_list_item,
 )
 
-from .entity import DawnSunEntity
+from .entity import DawnSunConfigEntry, DawnSunPart
 from .protocol import Button
 
 PARALLEL_UPDATES = 1
@@ -24,16 +21,17 @@ _LAST_SPEED = "last_speed"
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: DawnSunConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the fan."""
     async_add_entities([DawnSunFan(entry)])
 
 
-class DawnSunFan(DawnSunEntity, FanEntity):
+class DawnSunFan(DawnSunPart, FanEntity):
     """The fan motor."""
 
+    _part = "fan"
     _attr_name = None
     _attr_percentage = 0
     _attr_speed_count = len(_SPEEDS)
@@ -44,39 +42,22 @@ class DawnSunFan(DawnSunEntity, FanEntity):
     )
     _last_speed = Button.FAN_LOW
 
-    @property
     @override
-    def extra_restore_state_data(self) -> ExtraStoredData:
-        """Remember the last speed while the fan is off."""
-        return RestoredExtraData({_LAST_SPEED: int(self._last_speed)})
-
-    @override
-    async def async_added_to_hass(self) -> None:
-        """Restore the last known speed."""
-        await super().async_added_to_hass()
-        if (extra := await self.async_get_last_extra_data()) is not None:
-            speed = extra.as_dict().get(_LAST_SPEED)
-            if speed in _SPEEDS:
-                self._last_speed = Button(speed)
-        state = await self.async_get_last_state()
-        if state is not None:
-            self._attr_percentage = {
-                STATE_ON: self._percentage(self._last_speed),
-                STATE_OFF: 0,
-            }.get(state.state)
-
-    @property
-    @override
-    def is_on(self) -> bool | None:
-        """Return None while it is not known whether the fan is running."""
-        return None if self.percentage is None else self.percentage > 0
+    def _stored(self) -> dict[str, Any]:
+        return {**super()._stored(), _LAST_SPEED: int(self._last_speed)}
 
     @override
     @callback
-    def _power_changed(self, is_on: bool | None) -> None:
-        """Follow the power buttons."""
-        self._attr_percentage = 0 if is_on is False else None
-        self.async_write_ha_state()
+    def _restore(self, stored: dict[str, Any]) -> None:
+        super()._restore(stored)
+        if (speed := stored.get(_LAST_SPEED)) in _SPEEDS:
+            self._last_speed = Button(speed)
+
+    @override
+    @callback
+    def _show(self, is_on: bool) -> None:
+        """Show the last speed, or off."""
+        self._attr_percentage = self._percentage(self._last_speed) if is_on else 0
 
     @override
     async def async_turn_on(
@@ -104,9 +85,7 @@ class DawnSunFan(DawnSunEntity, FanEntity):
             speed = percentage_to_ordered_list_item(_SPEEDS, percentage)
             await self._press(speed)
             self._last_speed = speed
-            percentage = self._percentage(speed)
-        self._attr_percentage = percentage
-        self.async_write_ha_state()
+        self._sent(percentage > 0)
 
     @staticmethod
     def _percentage(speed: Button) -> int:
