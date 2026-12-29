@@ -27,20 +27,22 @@ This is an unofficial project. It is not affiliated with DawnSun, Hampton Bay, H
 ## Which fans does it work with?
 
 Look at the label on the back of the remote or inside its battery cover. The remote matters more than the name of the fan.
-Go by the model, **TX028C-S** or **TR220A**. The FCC ID `A25-TX028` alone isn't enough, because other models share it.
+Go by the model, **TX028C-S** or **TR220A**. Don't go by the FCC ID: remotes with `A25-TX028` use at least
+two different sets of codes.
 
 | Fan or remote | Light | Fan speeds | Based on |
 | --- | --- | --- | --- |
 | Our first fan, TX028C-S remote (fan model not recorded) | **Tested** with this integration | **Tested** with this integration | Its owner's report that it works, not a check of each speed |
 | Our second fan, TX028C-S remote (fan model not recorded) | **Partly tested**: on, sent by test firmware | Expected: same remote model | Our own recording and test send |
 | Home Decorators Collection Ashby Park 52 in. (59252), TX028C-S | **Uncertain**, see below | Expected: codes are identical | [Public recordings][flipper] of the remote that came with it, all 16 switch settings |
+| Home Decorators Collection Beckford 52 in., **TX028C-2** remote | Expected: same codes | Expected: same codes | [spetryjohnson's project][spetry]. Pick TX028C-S during setup |
 | Hampton Bay fans run by [rniemand's project][rniemand] | Expected: same codes | Expected: same codes | Its source code; remote model not stated |
 
 **Tested** means a fan was seen to react. **Expected** means the codes match, but nobody has reported trying this integration.
 
 **Ashby Park light.** In those recordings the files named light on and light off hold `82` and `81`. On our remote `82` is
-power off, and its light buttons send `8D` and `8E`. Either the files are named differently or that remote
-is. If your fan's speeds work but its light doesn't, please open an issue.
+power off, and its light buttons send `8D` and `8E`. [Another project][patrickdk]
+has the same meanings as our remote, so those two file names are probably mistakes. If your fan's speeds work but its light doesn't, please open an issue.
 
 **Claimed elsewhere, not checked.** [One blog][blog] also lists the Ashby Park 59253 and 59259, Chelton 59246, Beckford
 YG630BN and YG630MBK, and Mena 54 in. as TX028C-S fans. It gives no source.
@@ -52,17 +54,25 @@ light and power codes match rtl_433's [published decoder][ashby] for a Hampton B
 
 - a **fan**: off, low, medium, high
 - **Toggle light**. This remote has one light code, so Home Assistant can't know whether the light is on
-- **Power code 64** and **Power code 65**. The remote sends both, and we don't know yet which one is on and which one is off
+- **Power code 64** and **Power code 65**. Owners of an [HD3][hd3] and a [TX028-RS][rs] report that `65` is on and `64` is off.
+  They become one Power switch once that is confirmed on a TR220A's fan
 
-It sends the light code of a remote whose O/D switch is on D. If you have this remote, please
+It sends the light code of a remote whose O/D switch is on D. Hampton Bay's manual for a similar remote (TR221A) says D is for
+dimmable bulbs and O for others.
+
+Two other remotes are reported to use these codes, so they may work if you pick TR220A. Nobody has tried it:
+
+- [**HD3**][hd3], also at 304.25 MHz
+- [**TX028-RS**][rs], near 304.05 MHz as far as its owner could tell. That owner never got a transmitter to control the fan
+
+If you have one of these remotes, please
 [tell us what happens](https://github.com/agreen/ha-dawnsun-rf-fan/issues/new?template=fan-report.yml).
 
-### Probably not compatible
+### Unknown or probably not compatible
 
 | Remote | Why |
 | --- | --- |
-| Other TX028 versions (TX028C-L, -N, -R, -RS and so on) | They appear to use a similar signal with different codes. In the FCC test reports for `A25-TX028` (page 19) and `A25-TXO28` (page 23), the plots of a TX028-N don't appear to start with `039`. That is our reading of the plots, not something the reports state. Sellers disagree on whether these remotes are interchangeable |
-| HD3 | [Decoded by others][hd3]: 25 bits with different button codes |
+| Other TX028 versions (TX028C-L, -N, -R and so on) | Unknown. In the FCC test reports for `A25-TX028` (page 19) and `A25-TXO28` (page 23), the plots of a TX028-N appear to show the TR220A's codes. That is our reading of the plots, not something the reports state. Sellers disagree on whether these remotes are interchangeable |
 | Hampton Bay remotes with 12-bit codes, CHQ8BT7030T | [Recordings][flipper-fans] show a different, shorter code |
 | Hampton Bay remotes with codes starting `2F43` (`D0BC` in [this project][d0bc]) | [Similar signal][d0bc], different codes and timing |
 | Harbor Breeze remotes with an `A25` FCC ID | Same way of sending bits, but different codes, frequency (315 MHz) and timing (about 440 to 490 / 880 to 950 µs). Home Assistant's [rf-protocols][rfp] library has its codes |
@@ -197,7 +207,7 @@ The start is `000`, the switches are the same 4 bits (on is `1`), and the button
 | --- | --- | --- |
 | Fan low / medium / high / off | `FC` / `FD` / `FE` / `FF` | yes |
 | Light, O/D switch on D / on O | `E4` / `E5` | `E4` |
-| Power, meaning of each unknown | `64` / `65` | yes |
+| Power off / on, as reported for other remotes | `64` / `65` | yes |
 | O/D switch moved to O / to D | `68` / `69` | no |
 
 It uses 304.25 MHz, 380 µs short, 766 µs long and 12.65 ms between repeats. The real remote's pulses are a little shorter
@@ -247,6 +257,9 @@ original artwork ([source](assets/icon.svg)). Licensed under [MIT](LICENSE).
 [ashby]: https://github.com/merbanan/rtl_433/blob/master/conf/hamptonbay-ceilingfan.conf
 [flipper]: https://github.com/UberGuidoZ/Flipper/tree/main/Sub-GHz/Ceiling_Fans/TX028C-S_Remote
 [flipper-fans]: https://github.com/UberGuidoZ/Flipper/tree/main/Sub-GHz/Ceiling_Fans
+[rs]: https://github.com/owenb321/hampton-bay-fan-mqtt/issues/9
+[spetry]: https://github.com/spetryjohnson/cc1101-mqtt-fan-controller
+[patrickdk]: https://github.com/patrickdk77/hampton-bay-fan-mqtt/blob/63cef7b0351bd971da3907f2c56c40b933e0ef01/rf-fans/hamptonbay2.cpp
 [rniemand]: https://github.com/rniemand/hampton-bay-fan-mqtt
 [blog]: https://hampton-ceilingfans.com/tx028c-s-hampton-bay-remote-compatibility/
 [hd3]: https://community.home-assistant.io/t/hampton-bay-fan-rf-mqtt-bridge/205589/25

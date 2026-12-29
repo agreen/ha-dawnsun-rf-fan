@@ -9,7 +9,7 @@
     "step": {
       "user": {
         "title": "Add a ceiling fan",
-        "description": "Which remote does the fan have? The model is on a label on the back or inside the battery cover.",
+        "description": "Which remote does the fan have? Go by the exact model on the label, on the back or inside the battery cover. Don't go by the FCC ID, because remotes with the same FCC ID can use different codes.",
         "data": {
           "name": "Name",
           "model": "Remote"

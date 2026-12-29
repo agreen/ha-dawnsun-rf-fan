@@ -65,7 +65,9 @@ MODELS = {
         buttons={
             # One code for on and off, so the light's state can't be known
             "toggle_light": _PREFIX_000.LIGHT_D,
-            # Nobody knows yet which one is on and which one is off
+            # Owners of an HD3 and a TX028-RS, which use the same codes, report that 65 is
+            # on and 64 is off. Once that is confirmed on a TR220A's fan, replace these two
+            # with power=(_PREFIX_000.POWER_65, _PREFIX_000.POWER_64) above.
             "power_64": _PREFIX_000.POWER_64,
             "power_65": _PREFIX_000.POWER_65,
         },
