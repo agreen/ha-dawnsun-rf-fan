@@ -2,7 +2,7 @@
 
 # DawnSun RF Ceiling Fan for Home Assistant
 
-Control ceiling fans that use the **TX028C-S** remote (304 MHz, FCC ID `A25-TX028`), sold with Hampton Bay and Home
+Control ceiling fans that use the **TX028C-S** remote (304 MHz), sold with Hampton Bay and Home
 Decorators Collection fans. Each fan becomes a device in Home Assistant with:
 
 - a **fan**: off, low, medium, high
@@ -26,6 +26,7 @@ This is an unofficial project. It is not affiliated with DawnSun, Hampton Bay, H
 ## Which fans does it work with?
 
 Look at the label on the back of the remote or inside its battery cover. The remote matters more than the name of the fan.
+Go by the model, **TX028C-S**. The FCC ID `A25-TX028` alone isn't enough, because other models share it.
 
 | Fan or remote | Light | Fan speeds | Based on |
 | --- | --- | --- | --- |
@@ -47,7 +48,7 @@ YG630BN and YG630MBK, and Mena 54 in. as TX028C-S fans. It gives no source.
 
 | Remote | Why |
 | --- | --- |
-| Other TX028 versions (TX028C-L, -N, -R, -RS and so on) | Sellers disagree on whether they are interchangeable. No recordings found |
+| Other TX028 versions (TX028C-L, -N, -R, -RS and so on) | They appear to use a similar signal with different codes. In the FCC test reports for `A25-TX028` (page 19) and `A25-TXO28` (page 23), the plots of a TX028-N don't appear to start with `FC6`. That is our reading of the plots, not something the reports state. Sellers disagree on whether these remotes are interchangeable |
 | HD3 | [Decoded by others][hd3]: 25 bits with different button codes |
 | Hampton Bay remotes with 12-bit codes, CHQ8BT7030T | [Recordings][flipper-fans] show a different, shorter code |
 | Hampton Bay remotes with codes starting `D0BC` | [Similar signal][d0bc], different codes and timing |
