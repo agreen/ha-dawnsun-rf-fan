@@ -1,7 +1,7 @@
 """The fan and light entities."""
 
 import pytest
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.dawnsun_rf_fan.const import DOMAIN
@@ -169,3 +169,47 @@ async def test_follows_transmitter_availability_and_unloads(
     assert hass.states.get(FAN).state == "unavailable"
     assert hass.states.get(LIGHT).state == "unavailable"
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+COLOR = "button.bedroom_change_light_color"
+BRIGHTNESS = "button.bedroom_change_brightness"
+HOLD = "number.bedroom_brightness_hold_time"
+
+
+async def test_color(hass, transmitter, entry) -> None:
+    await _setup(hass, entry)
+    await _call(hass, LIGHT, "turn_on")
+    await _call(hass, COLOR, "press")
+    assert transmitter.codes == ["FC6572", "FC656D"]
+    assert transmitter.sent[-1].repeat_count == 6
+    assert hass.states.get(LIGHT).state == "on"
+
+
+@pytest.mark.parametrize(
+    ("seconds", "frames"), [(None, 23), (0.3, 7), (2, 46), (4, 93)]
+)
+async def test_brightness_hold(hass, transmitter, entry, seconds, frames) -> None:
+    await _setup(hass, entry)
+    if seconds is not None:
+        await _call(hass, HOLD, "set_value", value=seconds)
+    assert transmitter.sent == []
+    await _call(hass, BRIGHTNESS, "press")
+    assert transmitter.codes == ["FC656E"]
+    command = transmitter.sent[0]
+    assert command.repeat_count + 1 == frames
+    # Must stay under an ESP32's 5 second watchdog
+    frame_us = sum(abs(timing) for timing in command.get_raw_timings())
+    assert frame_us * frames < 4_100_000
+
+
+async def test_hold_time_limits_and_restore(hass, transmitter, entry) -> None:
+    await _setup(hass, entry)
+    assert float(hass.states.get(HOLD).state) == 1
+    with pytest.raises(ServiceValidationError):
+        await _call(hass, HOLD, "set_value", value=5)
+    await _call(hass, HOLD, "set_value", value=2.5)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert float(hass.states.get(HOLD).state) == 2.5
+    await _call(hass, BRIGHTNESS, "press")
+    assert transmitter.sent[0].repeat_count + 1 == 58

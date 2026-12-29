@@ -6,6 +6,17 @@
       },
       "power_off": {
         "default": "mdi:power-off"
+      },
+      "change_color": {
+        "default": "mdi:palette"
+      },
+      "change_brightness": {
+        "default": "mdi:brightness-6"
+      }
+    },
+    "number": {
+      "brightness_hold": {
+        "default": "mdi:timer-outline"
       }
     }
   }

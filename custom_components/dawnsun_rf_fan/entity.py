@@ -1,5 +1,6 @@
-"""Shared base for the fan and light entities."""
+"""Shared base for all entities."""
 
+from dataclasses import dataclass
 from typing import override
 
 from homeassistant.components.radio_frequency import async_send_command
@@ -18,6 +19,16 @@ from .const import CONF_SWITCHES, CONF_TRANSMITTER, DOMAIN
 from .protocol import Button, FanCommand
 
 
+@dataclass
+class DawnSunData:
+    """What a fan's entities share while it is loaded."""
+
+    brightness_hold_seconds: float
+
+
+type DawnSunConfigEntry = ConfigEntry[DawnSunData]
+
+
 class DawnSunEntity(RestoreEntity):
     """An entity that presses remote buttons.
 
@@ -28,7 +39,7 @@ class DawnSunEntity(RestoreEntity):
     _attr_has_entity_name = True
     _attr_should_poll = False
 
-    def __init__(self, entry: ConfigEntry) -> None:
+    def __init__(self, entry: DawnSunConfigEntry) -> None:
         """Initialize the entity."""
         self._transmitter: str = entry.data[CONF_TRANSMITTER]
         self._switches = [entry.data[key] for key in CONF_SWITCHES]
@@ -81,11 +92,11 @@ class DawnSunEntity(RestoreEntity):
         """Tell this fan's other entities about a power button."""
         async_dispatcher_send(self.hass, self._power_signal, is_on)
 
-    async def _press(self, button: Button) -> None:
+    async def _press(self, button: Button, hold_seconds: float = 0) -> None:
         """Send one button press. Raises if the transmitter could not be used."""
         await async_send_command(
             self.hass,
             self._transmitter,
-            FanCommand(self._switches, button),
+            FanCommand(self._switches, button, hold_seconds),
             context=self._context,
         )

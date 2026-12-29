@@ -8,3 +8,9 @@ NAME: Final = "DawnSun RF Ceiling Fan"
 CONF_TRANSMITTER: Final = "transmitter"
 # One boolean per DIP switch, True = up (on), in the order printed on the remote.
 CONF_SWITCHES: Final = ("switch_1", "switch_2", "switch_3", "switch_4")
+
+# An ESPHome transmitter can be busy for the whole send, and an ESP32 restarts itself after
+# 5 seconds without a sign of life. So one hold stays below that.
+MIN_HOLD_SECONDS = 0.3
+MAX_HOLD_SECONDS = 4.0
+DEFAULT_HOLD_SECONDS = 1.0

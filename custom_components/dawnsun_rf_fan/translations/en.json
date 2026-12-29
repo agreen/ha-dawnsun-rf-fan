@@ -66,11 +66,22 @@
       },
       "power_off": {
         "name": "Power off"
+      },
+      "change_color": {
+        "name": "Change light color"
+      },
+      "change_brightness": {
+        "name": "Change brightness"
       }
     },
     "light": {
       "light": {
         "name": "Light"
+      }
+    },
+    "number": {
+      "brightness_hold": {
+        "name": "Brightness hold time"
       }
     }
   }

@@ -7,6 +7,7 @@ Decorators Collection fans. Each fan becomes a device in Home Assistant with:
 
 - a **fan**: off, low, medium, high
 - a **light**: on, off
+- **Change light color** and **Change brightness** buttons, with a **Brightness hold time** setting
 - **Power on** and **Power off** buttons for the motor and light together
 
 There are two parts:
@@ -18,7 +19,7 @@ There are two parts:
    signals at 304 MHz should do.
 
 > **Status: early test version.** One real fan has been controlled through this integration, and its owner reported that
-> it works. The power buttons are new and have not been tried on a fan yet.
+> it works. The power, color and brightness buttons came later, and nobody has reported trying them on a fan yet.
 
 This is an unofficial project. It is not affiliated with DawnSun, Hampton Bay, Home Decorators Collection or The Home Depot.
 
@@ -135,12 +136,17 @@ If the board can't join your Wi-Fi, it opens a hotspot without a password. The p
   and light show as unknown until you next use them. Power off shows both as off.
 - **On and off are separate codes**, not a toggle. Sending "off" to a fan that is already off should do no harm.
 - **Turning the fan on** without a speed uses the last speed, or low the first time.
-- **Dimming and light color** are not supported yet. The codes are known (see below).
+- **Brightness and color are buttons, not a slider or a color picker.** The remote only has "change" buttons, and the
+  fan never says where it is. Brightness turns around at both ends, and the fan remembers both settings, so there is no
+  known point to count from either.
+- **Change brightness** acts like holding the remote's button for the **Brightness hold time**, 0.3 to 4 seconds. Press it
+  again to go further. We haven't checked whether the shortest hold changes anything. The limit is there because an
+  ESP32 transmitter can restart itself if a single send takes 5 seconds or more.
 - **If you rename the transmitter's entity ID**, pick it again with **Reconfigure**.
 
 ## The signal
 
-A press is one fixed 24-bit code, sent 7 times:
+A press is one fixed 24-bit code, sent 7 times, or for as long as brightness is held:
 
     FC6     5             74
     fixed   DIP switches  button
@@ -151,8 +157,8 @@ The switches are 4 bits, switch 1 first. Up is `0` and down is `1`, so up, down,
 | --- | --- | --- |
 | Light on / off | `72` / `71` | yes |
 | Fan high / medium / low / off | `74` / `75` / `76` / `77` | yes |
-| Brightness (repeats while held) | `6E` | no |
-| Light color | `6D` | no |
+| Brightness (repeats while held) | `6E` | yes |
+| Light color (next one) | `6D` | yes |
 | Power off (motor and light) | `7D` | yes |
 | Power on | `7E` | yes, unconfirmed |
 
