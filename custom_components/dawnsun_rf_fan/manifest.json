@@ -1,8 +1,10 @@
 {
   "domain": "dawnsun_rf_fan",
   "name": "DawnSun RF Ceiling Fan",
+  "categories": ["climate.fans_ventilation", "lighting.bulbs_lamps"],
   "codeowners": ["@agreen"],
   "config_flow": true,
+  "connectivity": ["rf"],
   "dependencies": ["radio_frequency"],
   "documentation": "https://github.com/agreen/ha-dawnsun-rf-fan",
   "integration_type": "device",
