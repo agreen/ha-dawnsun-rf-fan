@@ -4,8 +4,9 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from .const import DEFAULT_HOLD_SECONDS, DOMAIN
+from .const import CONF_MODEL, DEFAULT_HOLD_SECONDS, DOMAIN
 from .entity import DawnSunConfigEntry, DawnSunData
+from .models import DEFAULT_MODEL
 
 PLATFORMS = [
     Platform.BUTTON,
@@ -14,6 +15,15 @@ PLATFORMS = [
     Platform.NUMBER,
     Platform.SWITCH,
 ]
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: DawnSunConfigEntry) -> bool:
+    """Up to version 0.4.0 there was only one remote model, so it was not stored."""
+    if entry.version == 1 and entry.minor_version < 2:
+        hass.config_entries.async_update_entry(
+            entry, data={CONF_MODEL: DEFAULT_MODEL, **entry.data}, minor_version=2
+        )
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: DawnSunConfigEntry) -> bool:

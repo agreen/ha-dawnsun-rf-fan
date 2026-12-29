@@ -25,7 +25,10 @@ SWITCHES = {"switch_1": True, "switch_2": False, "switch_3": True, "switch_4": F
 @pytest.fixture
 def entry(hass) -> MockConfigEntry:
     entry = MockConfigEntry(
-        domain=DOMAIN, title="Bedroom", data={"transmitter": TRANSMITTER, **SWITCHES}
+        domain=DOMAIN,
+        title="Bedroom",
+        data={"model": "tx028c_s", "transmitter": TRANSMITTER, **SWITCHES},
+        minor_version=2,
     )
     entry.add_to_hass(hass)
     return entry
@@ -180,8 +183,16 @@ async def test_state_survives_restart_while_offline(hass, transmitter, entry) ->
     assert hass.states.get(FAN).attributes["percentage"] == 100
 
 
-async def test_update_from_0_3_0(hass, hass_storage, transmitter, entry) -> None:
-    """Unknown states become off, and the two power buttons go away."""
+async def test_update_from_0_3_0(hass, hass_storage, transmitter) -> None:
+    """The fan keeps sending the same codes without being set up again.
+
+    Unknown states become off, and the two power buttons go away.
+    """
+    # As version 0.3.0 and 0.4.0 stored it
+    old_data = {"transmitter": TRANSMITTER, **SWITCHES}
+    entry = MockConfigEntry(domain=DOMAIN, title="Bedroom", data=old_data)
+    assert (entry.version, entry.minor_version) == (1, 1)
+    entry.add_to_hass(hass)
     registry = er.async_get(hass)
     for domain, suffix, name in (
         ("button", "_power_on", "bedroom_power_on"),
@@ -210,6 +221,8 @@ async def test_update_from_0_3_0(hass, hass_storage, transmitter, entry) -> None
     }
     await async_mock_load_restore_state_from_storage(hass)
     await _setup(hass, entry)
+    assert entry.data == {"model": "tx028c_s", **old_data}
+    assert entry.minor_version == 2
     assert _states(hass) == ("on", "off", "on")
     await _call(hass, FAN, "turn_on")
     assert transmitter.codes == ["039A8A"]
@@ -222,7 +235,8 @@ async def test_power_only_affects_its_own_fan(hass, transmitter, entry) -> None:
     other = MockConfigEntry(
         domain=DOMAIN,
         title="Office",
-        data={"transmitter": TRANSMITTER, **SWITCHES, "switch_4": True},
+        data={**entry.data, "switch_4": True},
+        minor_version=2,
     )
     other.add_to_hass(hass)
     await _setup(hass, other)
@@ -298,3 +312,42 @@ async def test_hold_time_limits_and_restore(hass, transmitter, entry) -> None:
     assert float(hass.states.get(HOLD).state) == 2.5
     await _call(hass, BRIGHTNESS, "press")
     assert transmitter.sent[0].repeat_count + 1 == 58
+
+
+async def test_tr220a(hass, transmitter) -> None:
+    """Only what this remote can do, and nothing that pretends to know the light."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Office",
+        data={
+            "model": "tr220a",
+            "transmitter": TRANSMITTER,
+            "switch_1": False,
+            "switch_2": True,
+            "switch_3": True,
+            "switch_4": False,
+        },
+        minor_version=2,
+    )
+    entry.add_to_hass(hass)
+    await _setup(hass, entry)
+    entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+    assert sorted(entity.entity_id for entity in entities) == [
+        "button.office_power_code_64",
+        "button.office_power_code_65",
+        "button.office_toggle_light",
+        "fan.office",
+    ]
+    for percentage in (33, 66, 100, 0):
+        await _call(hass, "fan.office", "set_percentage", percentage=percentage)
+    for button in ("toggle_light", "power_code_64", "power_code_65"):
+        await _call(hass, f"button.office_{button}", "press")
+    assert transmitter.codes == [
+        "0006FC",
+        "0006FD",
+        "0006FE",
+        "0006FF",
+        "0006E4",
+        "000664",
+        "000665",
+    ]

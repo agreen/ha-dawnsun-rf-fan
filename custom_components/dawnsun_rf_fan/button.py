@@ -1,4 +1,4 @@
-"""Buttons for the light settings that can only be cycled through."""
+"""Buttons for codes whose result can't be known, such as the light's next color."""
 
 from typing import override
 
@@ -6,8 +6,9 @@ from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import CONF_MODEL
 from .entity import DawnSunConfigEntry, DawnSunEntity
-from .protocol import Button
+from .models import MODELS, Button
 
 PARALLEL_UPDATES = 1
 
@@ -17,29 +18,30 @@ async def async_setup_entry(
     entry: DawnSunConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the buttons."""
-    async_add_entities(
-        [
-            DawnSunColorButton(entry),
-            DawnSunBrightnessButton(entry),
-        ]
-    )
+    """Set up the buttons that the remote has."""
+    model = MODELS[entry.data[CONF_MODEL]]
+    entities: list[ButtonEntity] = [
+        DawnSunCodeButton(entry, key, code) for key, code in model.buttons.items()
+    ]
+    if model.brightness is not None:
+        entities.append(DawnSunBrightnessButton(entry, model.brightness))
+    async_add_entities(entities)
 
 
-class DawnSunColorButton(DawnSunEntity, ButtonEntity):
-    """Moves the light to its next color. The fan never says which one that is."""
+class DawnSunCodeButton(DawnSunEntity, ButtonEntity):
+    """Sends one code. What it changed can't be known, for example which color is next."""
 
-    _attr_translation_key = "change_color"
-
-    def __init__(self, entry: DawnSunConfigEntry) -> None:
+    def __init__(self, entry: DawnSunConfigEntry, key: str, code: Button) -> None:
         """Initialize the button."""
         super().__init__(entry)
-        self._attr_unique_id = f"{entry.entry_id}_change_color"
+        self._attr_translation_key = key
+        self._attr_unique_id = f"{entry.entry_id}_{key}"
+        self._code = code
 
     @override
     async def async_press(self) -> None:
         """Send the code once."""
-        await self._press(Button.LIGHT_COLOR)
+        await self._press(self._code)
 
 
 class DawnSunBrightnessButton(DawnSunEntity, ButtonEntity):
@@ -50,12 +52,13 @@ class DawnSunBrightnessButton(DawnSunEntity, ButtonEntity):
 
     _attr_translation_key = "change_brightness"
 
-    def __init__(self, entry: DawnSunConfigEntry) -> None:
+    def __init__(self, entry: DawnSunConfigEntry, code: Button) -> None:
         """Initialize the button."""
         super().__init__(entry)
         self._attr_unique_id = f"{entry.entry_id}_change_brightness"
+        self._code = code
 
     @override
     async def async_press(self) -> None:
         """Send the code for the chosen time."""
-        await self._press(Button.LIGHT_BRIGHTNESS, self._data.brightness_hold_seconds)
+        await self._press(self._code, self._data.brightness_hold_seconds)

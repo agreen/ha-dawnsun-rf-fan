@@ -11,8 +11,9 @@ from homeassistant.helpers.dispatcher import (
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import ExtraStoredData, RestoredExtraData
 
+from .const import CONF_MODEL
 from .entity import DawnSunConfigEntry, DawnSunEntity
-from .protocol import Button
+from .models import MODELS, Button
 
 PARALLEL_UPDATES = 1
 
@@ -22,8 +23,9 @@ async def async_setup_entry(
     entry: DawnSunConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the power switch."""
-    async_add_entities([DawnSunPowerSwitch(entry)])
+    """Set up the power switch, if it is known which codes are on and off."""
+    if codes := MODELS[entry.data[CONF_MODEL]].power:
+        async_add_entities([DawnSunPowerSwitch(entry, *codes)])
 
 
 class DawnSunPowerSwitch(DawnSunEntity, SwitchEntity):
@@ -33,10 +35,12 @@ class DawnSunPowerSwitch(DawnSunEntity, SwitchEntity):
     # Power on was sent, but neither part is known to have been on before
     _on_without_parts = False
 
-    def __init__(self, entry: DawnSunConfigEntry) -> None:
+    def __init__(self, entry: DawnSunConfigEntry, on: Button, off: Button) -> None:
         """Initialize the switch."""
         super().__init__(entry)
         self._attr_unique_id = f"{entry.entry_id}_power"
+        self._on = on
+        self._off = off
 
     @property
     @override
@@ -70,7 +74,7 @@ class DawnSunPowerSwitch(DawnSunEntity, SwitchEntity):
     @override
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the power on."""
-        await self._press(Button.POWER_ON)
+        await self._press(self._on)
         async_dispatcher_send(self.hass, self._power_signal, True)
         self._on_without_parts = not any(self._data.parts_on.values())
         self.async_write_ha_state()
@@ -78,7 +82,7 @@ class DawnSunPowerSwitch(DawnSunEntity, SwitchEntity):
     @override
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the power off."""
-        await self._press(Button.POWER_OFF)
+        await self._press(self._off)
         async_dispatcher_send(self.hass, self._power_signal, False)
         self._on_without_parts = False
         self.async_write_ha_state()

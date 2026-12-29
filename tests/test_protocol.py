@@ -4,13 +4,18 @@ from itertools import product
 
 import pytest
 
-from custom_components.dawnsun_rf_fan.protocol import (
-    Button,
-    FanCommand,
-    build_code,
+from custom_components.dawnsun_rf_fan.models import (
+    MODELS,
+    build_command,
     describe_remote,
     digit_to_switches,
     switches_to_digit,
+)
+from custom_components.dawnsun_rf_fan.rf_codes.prefix_000 import (
+    HamptonBayPrefix000Button,
+)
+from custom_components.dawnsun_rf_fan.rf_codes.tx028c import (
+    HamptonBayTX028CButton as Button,
 )
 
 UP, DOWN = True, False
@@ -35,7 +40,21 @@ UP, DOWN = True, False
     ],
 )
 def test_code(switches, button, code) -> None:
-    assert build_code(switches, button) == code
+    bits = []
+    for bit in f"{code:024b}":
+        bits += [-400, 800] if bit == "1" else [-800, 400]
+    timings = build_command(button, switches).get_raw_timings()
+    assert timings == [400, *bits, -13_900]
+
+
+def test_tr220a_signal() -> None:
+    """Speed 1, received from a TR220A set to off, on, on, off."""
+    command = build_command(HamptonBayPrefix000Button.FAN_LOW, digit_to_switches(6))
+    assert command.frequency == 304_250_000
+    bits = []
+    for bit in f"{0x0006FC:024b}":
+        bits += [-380, 766] if bit == "1" else [-766, 380]
+    assert command.get_raw_timings() == [380, *bits, -12_650]
 
 
 def test_switches_and_digit_match_both_ways() -> None:
@@ -46,13 +65,16 @@ def test_switches_and_digit_match_both_ways() -> None:
 
 
 def test_describe_remote() -> None:
-    assert describe_remote(0xA) == "up, down, up, down = A (039A)"
-    assert describe_remote(0x0) == "down, down, down, down = 0 (0390)"
+    assert describe_remote(MODELS["tx028c_s"], 0xA) == "up, down, up, down = A (039A)"
+    assert (
+        describe_remote(MODELS["tx028c_s"], 0x0) == "down, down, down, down = 0 (0390)"
+    )
+    assert describe_remote(MODELS["tr220a"], 0x6) == "off, on, on, off = 6 (0006)"
 
 
 def test_wrong_number_of_switches() -> None:
     with pytest.raises(ValueError, match="4 DIP"):
-        build_code((UP, DOWN), Button.LIGHT_ON)
+        build_command(Button.LIGHT_ON, (UP, DOWN))
 
 
 # The button bytes up to version 0.4.0, when a short pulse counted as 1
@@ -79,14 +101,14 @@ def test_same_signal_as_with_the_old_codes(switches, button) -> None:
     old_timings = [400]
     for bit in f"{old_code:024b}":
         old_timings += [-800, 400] if bit == "1" else [-400, 800]
-    command = FanCommand(switches, button)
+    command = build_command(button, switches)
     assert command.get_raw_timings() == [*old_timings, -13_900]
     assert command.repeat_count == 6
 
 
 def test_signal() -> None:
     """Fan high, as measured from the remote and rounded."""
-    command = FanCommand((UP, DOWN, UP, DOWN), Button.FAN_HIGH)
+    command = build_command(Button.FAN_HIGH, (UP, DOWN, UP, DOWN))
     assert command.frequency == 304_000_000
     assert command.repeat_count == 6
     # fmt: off

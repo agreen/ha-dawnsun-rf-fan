@@ -6,6 +6,15 @@
       },
       "change_brightness": {
         "default": "mdi:brightness-6"
+      },
+      "toggle_light": {
+        "default": "mdi:lightbulb"
+      },
+      "power_64": {
+        "default": "mdi:power"
+      },
+      "power_65": {
+        "default": "mdi:power"
       }
     },
     "number": {

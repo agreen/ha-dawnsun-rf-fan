@@ -1,4 +1,4 @@
-"""The fan motor: off and three speeds, each with its own code."""
+"""The fan motor: off and a few speeds, each with its own code."""
 
 from typing import Any, override
 
@@ -11,12 +11,11 @@ from homeassistant.util.percentage import (
 )
 
 from .entity import DawnSunConfigEntry, DawnSunPart
-from .protocol import Button
+from .models import Button
 
 PARALLEL_UPDATES = 1
 
-_SPEEDS = [Button.FAN_LOW, Button.FAN_MEDIUM, Button.FAN_HIGH]
-_SPEED = "speed"  # 1 (low) to 3 (high)
+_SPEED = "speed"  # 1 is the slowest
 # Up to version 0.4.0 the speed was stored as the button byte used then
 _OLD_LAST_SPEED = "last_speed"
 _OLD_SPEEDS = {0x76: 1, 0x75: 2, 0x74: 3}
@@ -37,25 +36,30 @@ class DawnSunFan(DawnSunPart, FanEntity):
     _part = "fan"
     _attr_name = None
     _attr_percentage = 0
-    _attr_speed_count = len(_SPEEDS)
     _attr_supported_features = (
         FanEntityFeature.TURN_ON
         | FanEntityFeature.TURN_OFF
         | FanEntityFeature.SET_SPEED
     )
-    _last_speed = Button.FAN_LOW
+
+    def __init__(self, entry: DawnSunConfigEntry) -> None:
+        """Initialize the fan."""
+        super().__init__(entry)
+        self._speeds = list(self._model.speeds)
+        self._attr_speed_count = len(self._speeds)
+        self._last_speed = self._speeds[0]
 
     @override
     def _stored(self) -> dict[str, Any]:
-        return {**super()._stored(), _SPEED: _SPEEDS.index(self._last_speed) + 1}
+        return {**super()._stored(), _SPEED: self._speeds.index(self._last_speed) + 1}
 
     @override
     @callback
     def _restore(self, stored: dict[str, Any]) -> None:
         super()._restore(stored)
         speed = stored.get(_SPEED, _OLD_SPEEDS.get(stored.get(_OLD_LAST_SPEED)))
-        if speed is not None:
-            self._last_speed = _SPEEDS[speed - 1]
+        if speed is not None and 1 <= speed <= len(self._speeds):
+            self._last_speed = self._speeds[speed - 1]
 
     @override
     @callback
@@ -84,13 +88,12 @@ class DawnSunFan(DawnSunPart, FanEntity):
     async def async_set_percentage(self, percentage: int) -> None:
         """Pick the nearest speed at or above the percentage."""
         if percentage == 0:
-            await self._press(Button.FAN_OFF)
+            await self._press(self._model.fan_off)
         else:
-            speed = percentage_to_ordered_list_item(_SPEEDS, percentage)
+            speed = percentage_to_ordered_list_item(self._speeds, percentage)
             await self._press(speed)
             self._last_speed = speed
         self._sent(percentage > 0)
 
-    @staticmethod
-    def _percentage(speed: Button) -> int:
-        return ordered_list_item_to_percentage(_SPEEDS, speed)
+    def _percentage(self, speed: Button) -> int:
+        return ordered_list_item_to_percentage(self._speeds, speed)

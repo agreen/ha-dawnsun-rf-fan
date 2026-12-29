@@ -7,8 +7,9 @@ from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import MAX_HOLD_SECONDS, MIN_HOLD_SECONDS
+from .const import CONF_MODEL, MAX_HOLD_SECONDS, MIN_HOLD_SECONDS
 from .entity import DawnSunConfigEntry, DawnSunEntity
+from .models import MODELS
 
 PARALLEL_UPDATES = 0
 
@@ -18,8 +19,9 @@ async def async_setup_entry(
     entry: DawnSunConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the hold time."""
-    async_add_entities([DawnSunHoldTime(entry)])
+    """Set up the hold time, if the remote has a brightness button."""
+    if MODELS[entry.data[CONF_MODEL]].brightness is not None:
+        async_add_entities([DawnSunHoldTime(entry)])
 
 
 class DawnSunHoldTime(DawnSunEntity, RestoreNumber):

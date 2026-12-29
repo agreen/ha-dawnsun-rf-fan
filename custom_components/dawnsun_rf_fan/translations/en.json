@@ -3,21 +3,28 @@
     "abort": {
       "already_configured": "This fan is already set up with that transmitter.",
       "no_transmitters": "Home Assistant has no radio frequency transmitter yet. Add one first, for example an ESPHome board with a CC1101.",
-      "no_compatible_transmitters": "None of your radio frequency transmitters can send on/off keyed signals at 304 MHz.",
+      "no_compatible_transmitters": "None of your radio frequency transmitters can send on/off keyed signals at {frequency} MHz.",
       "reconfigure_successful": "The fan was updated."
     },
     "step": {
       "user": {
         "title": "Add a ceiling fan",
-        "description": "Open the battery cover of the fan's remote and find its four small switches. Pick the line that matches them, from switch 1 to switch 4. If you already know the remote's code, pick the line with that code instead.",
+        "description": "Which remote does the fan have? The model is on a label on the back or inside the battery cover.",
         "data": {
           "name": "Name",
+          "model": "Remote"
+        }
+      },
+      "remote": {
+        "title": "Set the remote's switches",
+        "description": "Remote: {model}\n\nOpen the battery cover of the fan's remote and find its four small switches. Pick the line that matches them, from switch 1 to switch 4. If you already know the remote's code, pick the line with that code instead.",
+        "data": {
           "transmitter": "Radio frequency transmitter",
           "remote": "Remote switches and code"
         },
         "data_description": {
-          "transmitter": "The transmitter that will send to this fan. It must be able to send at 304 MHz.",
-          "remote": "The part after = is the remote's code, then how all its signals start. For example, up, down, up, down gives code A, and its signals start with 039A."
+          "transmitter": "The transmitter that will send to this fan. It must be able to send at {frequency} MHz.",
+          "remote": "The part after = is the remote's code, then how all its signals start. For example: {example}."
         }
       },
       "reconfigure": {
@@ -28,13 +35,13 @@
           "remote": "Remote switches and code"
         },
         "data_description": {
-          "transmitter": "The transmitter that will send to this fan. It must be able to send at 304 MHz.",
-          "remote": "The part after = is the remote's code, then how all its signals start. For example, up, down, up, down gives code A, and its signals start with 039A."
+          "transmitter": "The transmitter that will send to this fan. It must be able to send at {frequency} MHz.",
+          "remote": "The part after = is the remote's code, then how all its signals start. For example: {example}."
         }
       },
       "ready": {
         "title": "Test the fan's light?",
-        "description": "Remote: {remote}\n\nThe test sends light off, then light on. The light should be on at the end.",
+        "description": "{remote}\n\nThe test sends two light signals, a moment apart. The light should change and end up on, or as it was if the remote has a single light code.",
         "menu_options": {
           "test": "Send the test",
           "finish": "Save without testing"
@@ -42,7 +49,7 @@
       },
       "tested": {
         "title": "Did the light react?",
-        "description": "Remote: {remote}\n\nLight off and light on were sent. If nothing happened, check the switches and that the transmitter is in range.",
+        "description": "{remote}\n\nTwo light signals were sent. If nothing happened, check the switches and that the transmitter is in range.",
         "menu_options": {
           "finish": "Yes, save",
           "test": "Send it again",
@@ -59,6 +66,14 @@
       }
     }
   },
+  "selector": {
+    "model": {
+      "options": {
+        "tx028c_s": "TX028C-S (304 MHz)",
+        "tr220a": "TR220A (304.25 MHz), not tested on a fan yet"
+      }
+    }
+  },
   "entity": {
     "button": {
       "change_color": {
@@ -66,6 +81,15 @@
       },
       "change_brightness": {
         "name": "Change brightness"
+      },
+      "toggle_light": {
+        "name": "Toggle light"
+      },
+      "power_64": {
+        "name": "Power code 64"
+      },
+      "power_65": {
+        "name": "Power code 65"
       }
     },
     "light": {

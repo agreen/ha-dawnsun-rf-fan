@@ -3,7 +3,8 @@
 # DawnSun RF Ceiling Fan for Home Assistant
 
 Control ceiling fans that use the **TX028C-S** remote (304 MHz), sold with Hampton Bay and Home
-Decorators Collection fans. Each fan becomes a device in Home Assistant with:
+Decorators Collection fans. The **TR220A** remote (304.25 MHz) is included too, but has not been tried on a fan yet.
+You pick the remote during setup. With a TX028C-S, each fan becomes a device in Home Assistant with:
 
 - a **fan**: off, low, medium, high
 - a **light**: on, off
@@ -26,7 +27,7 @@ This is an unofficial project. It is not affiliated with DawnSun, Hampton Bay, H
 ## Which fans does it work with?
 
 Look at the label on the back of the remote or inside its battery cover. The remote matters more than the name of the fan.
-Go by the model, **TX028C-S**. The FCC ID `A25-TX028` alone isn't enough, because other models share it.
+Go by the model, **TX028C-S** or **TR220A**. The FCC ID `A25-TX028` alone isn't enough, because other models share it.
 
 | Fan or remote | Light | Fan speeds | Based on |
 | --- | --- | --- | --- |
@@ -44,6 +45,18 @@ is. If your fan's speeds work but its light doesn't, please open an issue.
 **Claimed elsewhere, not checked.** [One blog][blog] also lists the Ashby Park 59253 and 59259, Chelton 59246, Beckford
 YG630BN and YG630MBK, and Mena 54 in. as TX028C-S fans. It gives no source.
 
+### TR220A (not tested on a fan)
+
+The codes were received from one TR220A remote (Chungear, FCC ID `KUJCE10318`), and nothing has been sent to its fan yet. Its fan,
+light and power codes match rtl_433's [published decoder][ashby] for a Hampton Bay Ashby Park fan. Setup offers:
+
+- a **fan**: off, low, medium, high
+- **Toggle light**. This remote has one light code, so Home Assistant can't know whether the light is on
+- **Power code 64** and **Power code 65**. The remote sends both, and we don't know yet which one is on and which one is off
+
+It sends the light code of a remote whose O/D switch is on D. If you have this remote, please
+[tell us what happens](https://github.com/agreen/ha-dawnsun-rf-fan/issues/new?template=fan-report.yml).
+
 ### Probably not compatible
 
 | Remote | Why |
@@ -56,7 +69,7 @@ YG630BN and YG630MBK, and Mena 54 in. as TX028C-S fans. It gives no source.
 
 ### Check your own remote
 
-With an RTL-SDR and [rtl_433](https://github.com/merbanan/rtl_433), run `rtl_433 -c tools/tx028.conf` and press a button.
+For a TX028C-S, with an RTL-SDR and [rtl_433](https://github.com/merbanan/rtl_433), run `rtl_433 -c tools/tx028.conf` and press a button.
 If the code starts with `039` and ends in a byte from the [table below](#the-signal), your fan should work. Please open an
 issue with your fan's model, the remote's label and what worked, so the table can grow.
 There is a [form for it](https://github.com/agreen/ha-dawnsun-rf-fan/issues/new?template=fan-report.yml).
@@ -78,8 +91,8 @@ configuration, then restart Home Assistant.
 Then:
 
 1. Go to **Settings > Devices & services > Add integration** and search for **DawnSun RF Ceiling Fan**.
-2. Pick your transmitter.
-3. Pick your remote from a list that shows the switch positions and the matching code, such as
+2. Pick the model of your remote.
+3. Pick your transmitter, and your remote's switches from a list that shows the switch positions and the matching code, such as
    `up, down, up, down = A (039A)`. Either look at the four small switches under the battery cover, or go by the code if
    you already know it: a received code of `039A8B` means `A`. Up is on. If your code starts with `FC6`, it is written
    the other way around, see [Old codes](#old-codes).
@@ -148,6 +161,8 @@ If the board can't join your Wi-Fi, it opens a hotspot without a password. The p
 
 ## The signal
 
+This is the TX028C-S. The TR220A works the same way, see [its codes](#tr220a-codes).
+
 A press is one fixed 24-bit code, sent 7 times, or for as long as brightness is held:
 
     039     A             8B
@@ -174,6 +189,20 @@ A press is one fixed 24-bit code, sent 7 times, or for as long as brightness is 
 | Bit 0 | 800 µs off, 400 µs on |
 | Between repeats | 13.9 ms off |
 
+### TR220A codes
+
+The start is `000`, the switches are the same 4 bits (on is `1`), and the button is the last byte.
+
+| Button | Byte | Used here |
+| --- | --- | --- |
+| Fan low / medium / high / off | `FC` / `FD` / `FE` / `FF` | yes |
+| Light, O/D switch on D / on O | `E4` / `E5` | `E4` |
+| Power, meaning of each unknown | `64` / `65` | yes |
+| O/D switch moved to O / to D | `68` / `69` | no |
+
+It uses 304.25 MHz, 380 µs short, 766 µs long and 12.65 ms between repeats. The real remote's pulses are a little shorter
+than its pauses, and its repeats vary from 12.3 to 13.4 ms.
+
 ### Old codes
 
 Which pulse counts as 1 is only a way of writing things down. Up to version 0.4.0 this project counted a **short** pulse as
@@ -197,7 +226,8 @@ the same. To convert a code, subtract it from `FFFFFF`.
 
 [rf-protocols][rfp] is the library Home Assistant uses to describe radio signals.
 This integration builds its commands on the library's `RadioFrequencyCommand` class, which is what lets it send through any
-transmitter in Home Assistant. The library has no TX028C-S codes yet, so the encoder for them is in this repository.
+transmitter in Home Assistant. The library doesn't have these remotes yet. Their encoder is written in the library's own
+style and kept in `rf_codes`, so it can be replaced by the library if it is accepted there.
 
 Speed, brightness and color bytes match all 96 of those [public recordings][flipper], for every switch setting.
 
@@ -208,11 +238,13 @@ On Linux, macOS or WSL, with Python 3.14:
     uv venv && uv pip install -r requirements-test.txt
     uv run --no-project pytest
 
-The signal lives in `custom_components/dawnsun_rf_fan/protocol.py`, apart from everything that depends on Home Assistant.
+The signals live in `custom_components/dawnsun_rf_fan/rf_codes`, and what each remote can do in `models.py`. Neither depends on
+Home Assistant itself. To add a remote with the same kind of signal, add its codes there and an entry to `MODELS`.
 
 "DawnSun" comes from the `A25` FCC prefix, which a manual index lists under DawnSun Electronic Technology. The icon is
 original artwork ([source](assets/icon.svg)). Licensed under [MIT](LICENSE).
 
+[ashby]: https://github.com/merbanan/rtl_433/blob/master/conf/hamptonbay-ceilingfan.conf
 [flipper]: https://github.com/UberGuidoZ/Flipper/tree/main/Sub-GHz/Ceiling_Fans/TX028C-S_Remote
 [flipper-fans]: https://github.com/UberGuidoZ/Flipper/tree/main/Sub-GHz/Ceiling_Fans
 [rniemand]: https://github.com/rniemand/hampton-bay-fan-mqtt

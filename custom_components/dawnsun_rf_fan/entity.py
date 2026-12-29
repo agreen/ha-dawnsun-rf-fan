@@ -19,8 +19,8 @@ from homeassistant.helpers.restore_state import (
     RestoreEntity,
 )
 
-from .const import CONF_SWITCHES, CONF_TRANSMITTER, DOMAIN
-from .protocol import Button, FanCommand
+from .const import CONF_MODEL, CONF_SWITCHES, CONF_TRANSMITTER, DOMAIN
+from .models import MODELS, Button, build_command
 
 
 @dataclass
@@ -46,6 +46,7 @@ class DawnSunEntity(RestoreEntity):
 
     def __init__(self, entry: DawnSunConfigEntry) -> None:
         """Initialize the entity."""
+        self._model = MODELS[entry.data[CONF_MODEL]]
         self._transmitter: str = entry.data[CONF_TRANSMITTER]
         self._switches = [entry.data[key] for key in CONF_SWITCHES]
         self._attr_unique_id = entry.entry_id
@@ -55,8 +56,8 @@ class DawnSunEntity(RestoreEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,
-            manufacturer="DawnSun",
-            model="TX028C-S compatible fan",
+            manufacturer=self._model.manufacturer,
+            model=f"{self._model.name} compatible fan",
         )
 
     @property
@@ -88,7 +89,7 @@ class DawnSunEntity(RestoreEntity):
         await async_send_command(
             self.hass,
             self._transmitter,
-            FanCommand(self._switches, button, hold_seconds),
+            build_command(button, self._switches, hold_seconds),
             context=self._context,
         )
 

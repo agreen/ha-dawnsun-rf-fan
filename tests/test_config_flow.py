@@ -8,7 +8,11 @@ import pytest
 from custom_components.dawnsun_rf_fan.const import DOMAIN
 
 SWITCHES = {"switch_1": True, "switch_2": False, "switch_3": True, "switch_4": False}
-DATA = {"transmitter": "radio_frequency.fake", **SWITCHES}  # as stored
+DATA = {
+    "model": "tx028c_s",
+    "transmitter": "radio_frequency.fake",
+    **SWITCHES,
+}  # as stored
 FORM = {"transmitter": "radio_frequency.fake", "remote": "A"}  # as filled in
 
 
@@ -20,6 +24,11 @@ def _no_pause():
 
 async def _start(hass):
     return await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+
+
+async def _start_remote(hass, name="Bedroom", model="tx028c_s"):
+    """Start, and fill in the first form."""
+    return await _next(hass, await _start(hass), {"name": name, "model": model})
 
 
 async def _next(hass, result, data):
@@ -35,6 +44,8 @@ async def _pick(hass, result, option):
 async def test_add_with_test_and_change(hass, transmitter) -> None:
     result = await _start(hass)
     assert result["step_id"] == "user"
+    result = await _next(hass, result, {"name": "Bedroom", "model": "tx028c_s"})
+    assert result["step_id"] == "remote"
     [remote] = [key for key in result["data_schema"].schema if key == "remote"]
     assert remote.default is probatio.UNDEFINED
     options = result["data_schema"].schema[remote].config["options"]
@@ -42,10 +53,10 @@ async def test_add_with_test_and_change(hass, transmitter) -> None:
     assert options[10] == {"value": "A", "label": "up, down, up, down = A (039A)"}
 
     wrong = {**FORM, "remote": "B"}
-    result = await _next(hass, result, {"name": "Bedroom", **wrong})
+    result = await _next(hass, result, wrong)
     assert result["step_id"] == "ready"
     assert result["description_placeholders"] == {
-        "remote": "up, down, up, up = B (039B)"
+        "remote": "TX028C-S: up, down, up, up = B (039B)"
     }
     assert transmitter.sent == []
 
@@ -55,9 +66,12 @@ async def test_add_with_test_and_change(hass, transmitter) -> None:
 
     result = await _pick(hass, result, "change")
     defaults = {str(key): key.default() for key in result["data_schema"].schema}
-    assert defaults == {"name": "Bedroom", **wrong}
+    assert defaults == {"name": "Bedroom", "model": "tx028c_s"}
+    result = await _next(hass, result, defaults)
+    defaults = {str(key): key.default() for key in result["data_schema"].schema}
+    assert defaults == wrong
 
-    result = await _next(hass, result, {"name": "Bedroom", **FORM})
+    result = await _next(hass, result, FORM)
     result = await _pick(hass, result, "finish")
     assert result["type"] == "create_entry"
     assert result["title"] == "Bedroom"
@@ -67,7 +81,7 @@ async def test_add_with_test_and_change(hass, transmitter) -> None:
 
 async def test_test_fails(hass, transmitter) -> None:
     transmitter.fail = True
-    result = await _next(hass, await _start(hass), {"name": "Bedroom", **FORM})
+    result = await _next(hass, await _start_remote(hass), FORM)
     result = await _pick(hass, result, "test")
     assert result["step_id"] == "test_failed"
     transmitter.fail = False
@@ -76,10 +90,10 @@ async def test_test_fails(hass, transmitter) -> None:
 
 
 async def test_duplicate_and_reconfigure(hass, transmitter) -> None:
-    result = await _next(hass, await _start(hass), {"name": "Bedroom", **FORM})
+    result = await _next(hass, await _start_remote(hass), FORM)
     await _pick(hass, result, "finish")
 
-    result = await _next(hass, await _start(hass), {"name": "Again", **FORM})
+    result = await _next(hass, await _start_remote(hass, "Again"), FORM)
     assert result["reason"] == "already_configured"
 
     [entry] = hass.config_entries.async_entries(DOMAIN)
@@ -95,12 +109,39 @@ async def test_duplicate_and_reconfigure(hass, transmitter) -> None:
     assert entry.data == {**DATA, "switch_1": False}
 
 
+async def test_add_tr220a(hass, transmitter) -> None:
+    result = await _start_remote(hass, "Office", "tr220a")
+    [remote] = [key for key in result["data_schema"].schema if key == "remote"]
+    options = result["data_schema"].schema[remote].config["options"]
+    assert options[6] == {"value": "6", "label": "off, on, on, off = 6 (0006)"}
+    result = await _next(hass, result, {**FORM, "remote": "6"})
+    result = await _pick(hass, result, "test")
+    assert transmitter.codes == ["0006E4", "0006E4"]
+    assert transmitter.sent[0].frequency == 304_250_000
+
+    # Another remote starts without the switches of this one
+    result = await _pick(hass, result, "change")
+    result = await _next(hass, result, {"name": "Office", "model": "tx028c_s"})
+    [remote] = [key for key in result["data_schema"].schema if key == "remote"]
+    assert remote.default is probatio.UNDEFINED
+
+
+async def test_save_tr220a_without_testing(hass, transmitter) -> None:
+    result = await _start_remote(hass, "Office", "tr220a")
+    result = await _next(hass, result, {**FORM, "remote": "6"})
+    result = await _pick(hass, result, "finish")
+    assert result["data"]["model"] == "tr220a"
+    assert hass.states.get("fan.office") is not None
+    assert transmitter.sent == []
+
+
 async def test_no_transmitters(hass) -> None:
-    result = await _start(hass)
+    result = await _start_remote(hass)
     assert result["reason"] == "no_transmitters"
 
 
 async def test_transmitter_cannot_send_at_304_mhz(hass, add_transmitter) -> None:
     await add_transmitter(low=433_000_000, high=434_000_000)
-    result = await _start(hass)
+    result = await _start_remote(hass)
     assert result["reason"] == "no_compatible_transmitters"
+    assert result["description_placeholders"] == {"frequency": "304"}
