@@ -50,19 +50,19 @@ async def test_add_with_test_and_change(hass, transmitter) -> None:
     assert remote.default is probatio.UNDEFINED
     options = result["data_schema"].schema[remote].config["options"]
     assert len(options) == 16
-    assert options[10] == {"value": "A", "label": "up, down, up, down = 1010 (039A)"}
+    assert options[10] == {"value": "A", "label": "up, down, up, down = 1010 (FC65)"}
 
     wrong = {**FORM, "remote": "B"}
     result = await _next(hass, result, wrong)
     assert result["step_id"] == "ready"
     assert result["description_placeholders"] == {
-        "remote": "TX028C-S: up, down, up, up = 1011 (039B)"
+        "remote": "TX028C-S: up, down, up, up = 1011 (FC64)"
     }
     assert transmitter.sent == []
 
     result = await _pick(hass, result, "test")
     assert result["step_id"] == "tested"
-    assert transmitter.codes == ["039B8E", "039B8D"]
+    assert transmitter.codes == ["FC6471", "FC6472"]
 
     result = await _pick(hass, result, "change")
     defaults = {str(key): key.default() for key in result["data_schema"].schema}

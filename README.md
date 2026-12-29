@@ -40,8 +40,8 @@ two different sets of codes.
 
 **Tested** means a fan was seen to react. **Expected** means the codes match, but nobody has reported trying this integration.
 
-**Ashby Park light.** In those recordings the files named light on and light off hold `82` and `81`. On our remote `82` is
-power off, and its light buttons send `8D` and `8E`. [Another project][patrickdk]
+**Ashby Park light.** In those recordings the files named light on and light off hold `7D` and `7E`. On our remote `7D` is
+power off, and its light buttons send `72` and `71`. [Another project][patrickdk]
 has the same meanings as our remote, so those two file names are probably mistakes. If your fan's speeds work but its light doesn't, please open an issue.
 
 **Claimed elsewhere, not checked.** [One blog][blog] also lists the Ashby Park 59253 and 59259, Chelton 59246, Beckford
@@ -54,7 +54,7 @@ light and power codes match rtl_433's [published decoder][ashby] for a Hampton B
 
 - a **fan**: off, low, medium, high
 - **Toggle light**. This remote has one light code, so Home Assistant can't know whether the light is on
-- a **Power** switch. Which code is on and which is off comes from owners of an [HD3][hd3] and a [TX028-RS][rs], and has not
+- a **Power** switch. Which of its two codes is on and which is off comes from owners of an [HD3][hd3] and a [TX028-RS][rs], and has not
   been tried on our TR220A's fan. It can't follow the light, so it shows as on only while the fan is on or after you turn it
   on. The HD3's owner says power on also sets the fan to high, which Home Assistant wouldn't show
 
@@ -75,13 +75,13 @@ If you have one of these remotes, please
 | --- | --- |
 | Other TX028 versions (TX028C-L, -N, -R and so on) | Unknown. In the FCC test reports for `A25-TX028` (page 19) and `A25-TXO28` (page 23), the plots of a TX028-N appear to show the TR220A's codes. That is our reading of the plots, not something the reports state. Sellers disagree on whether these remotes are interchangeable |
 | Hampton Bay remotes with 12-bit codes, CHQ8BT7030T | [Recordings][flipper-fans] show a different, shorter code |
-| Hampton Bay remotes with codes starting `2F43` (`D0BC` in [this project][d0bc]) | [Similar signal][d0bc], different codes and timing |
+| Hampton Bay remotes with codes starting `D0BC` | [Similar signal][d0bc], different codes and timing |
 | Harbor Breeze remotes with an `A25` FCC ID | Same way of sending bits, but different codes, frequency (315 MHz) and timing (about 440 to 490 / 880 to 950 µs). Home Assistant's [rf-protocols][rfp] library has its codes |
 
 ### Check your own remote
 
 For a TX028C-S, with an RTL-SDR and [rtl_433](https://github.com/merbanan/rtl_433), run `rtl_433 -c tools/tx028.conf` and press a button.
-If the code starts with `039` and ends in a byte from the [table below](#the-signal), your fan should work. Please open an
+If the code starts with `FC6` and ends in a byte from the [table below](#the-signal), your fan should work. Please open an
 issue with your fan's model, the remote's label and what worked, so the table can grow.
 There is a [form for it](https://github.com/agreen/ha-dawnsun-rf-fan/issues/new?template=fan-report.yml).
 
@@ -104,9 +104,8 @@ Then:
 1. Go to **Settings > Devices & services > Add integration** and search for **DawnSun RF Ceiling Fan**.
 2. Pick the model of your remote.
 3. Pick your transmitter, and your remote's switches from a list that shows the switch positions and the matching code, such as
-   `up, down, up, down = 1010 (039A)`. Either look at the four small switches under the battery cover, or go by the code
-   if you already know it: a received code of `039A8B` is the line with `039A`. Up is on. If your TX028C-S code starts
-   with `FC6`, it is written the other way around, see [Old codes](#old-codes).
+   `up, down, up, down = 1010 (FC65)`. Either look at the four small switches under the battery cover, or go by the code
+   if you already know it: a received code of `FC6574` is the line with `FC65`. Up is on.
 4. Choose **Send the test** to switch the light off and on, or save without testing.
 
 Repeat for each fan. Fans are told apart by their switches, so two fans in range of each other need different settings.
@@ -176,39 +175,36 @@ This is the TX028C-S. The TR220A works the same way, see [its codes](#tr220a-cod
 
 A press is one fixed 24-bit code, sent 7 times, or for as long as brightness is held:
 
-    039     A             8B
+    FC6     5             74
     fixed   DIP switches  button
 
-**A long pulse counts as 1** on this remote, and a short pulse as 0. That is a choice for each remote, so that its codes
-read naturally. It changes how codes are written, not what is sent. The switches are 4 bits, switch 1 first. Up (on) is
-`1` and down is `0`, so up, down, up, down is `1010` = `A`.
+**A short pulse counts as 1** and a long pulse as 0. That is how Holtek's data sheets, CAME, Flipper and RC Switch read this
+kind of signal. rtl_433's Ashby Park decoder reads it the other way around, so subtract its codes from `FFFFFF` to compare.
+
+**A switch that is on (up) is sent as 0.** You don't have to think about that: setup counts on as 1, so up, down, up, down is
+`1010`, and the integration flips those 4 bits when it builds the code. That gives `0101`, the `5` in `FC65`.
 
 | Button | Byte | Used here |
 | --- | --- | --- |
-| Power on | `81` | yes |
-| Power off (motor and light) | `82` | yes |
-| Fan off / low / medium / high | `88` / `89` / `8A` / `8B` | yes |
-| Light on / off | `8D` / `8E` | yes |
-| Brightness (repeats while held) | `91` | yes |
-| Light color (next one) | `92` | yes |
+| Power on | `7E` | yes |
+| Power off (motor and light) | `7D` | yes |
+| Fan off / low / medium / high | `77` / `76` / `75` / `74` | yes |
+| Light on / off | `72` / `71` | yes |
+| Brightness (repeats while held) | `6E` | yes |
+| Light color (next one) | `6D` | yes |
 
 | Property | Value |
 | --- | --- |
 | Frequency | 304.0 MHz |
 | Modulation | On/off keying |
 | Start | 400 µs on |
-| Bit 1 | 400 µs off, 800 µs on |
-| Bit 0 | 800 µs off, 400 µs on |
+| Bit 1 | 800 µs off, 400 µs on |
+| Bit 0 | 400 µs off, 800 µs on |
 | Between repeats | 13.9 ms off |
 
 ### TR220A codes
 
-**A short pulse counts as 1** on this remote, and a long pulse as 0. That way its fan and light codes stay small, and it is
-how Holtek's data sheets, CAME, Flipper and RC Switch read this kind of signal. rtl_433's Ashby Park decoder counts a long
-pulse as 1, so subtract its codes from `FFFFFF` to compare.
-
-The start is `FFF`, then the switches, then the button byte. A switch that is on sends a long pulse here too, which makes it
-a `0`: off, on, on, off is sent as `1001`, so the codes start with `FFF9`. In setup, on is always `1`.
+The start is `FFF`, the switches work the same way, and the button is the last byte. Off, on, on, off gives `FFF9`.
 
 | Button | Byte | Used here |
 | --- | --- | --- |
@@ -219,27 +215,6 @@ a `0`: off, on, on, off is sent as `1001`, so the codes start with `FFF9`. In se
 
 It uses 304.25 MHz, 380 µs short, 766 µs long and 12.65 ms between repeats. The real remote's pulses are a little shorter
 than its pauses, and its repeats vary from 12.3 to 13.4 ms.
-
-### Old codes
-
-Which pulse counts as 1 is only a way of writing things down. Up to version 0.4.0 this project counted a **short** pulse as
-1, and [rniemand's project][rniemand] still does. Every bit is the other way around there, but the signal sent is exactly
-the same. To convert one of its codes, subtract it from `FFFFFF`.
-
-These are the TX028C-S codes:
-
-| | Old | New |
-| --- | --- | --- |
-| Start of every code | `FC6` | `039` |
-| Switches up, down, up, down | `5` | `A` |
-| Switches down, up, up, up | `8` | `7` |
-| Switches all up / all down | `0` / `F` | `F` / `0` |
-| Power on / off | `7E` / `7D` | `81` / `82` |
-| Fan off / low / medium / high | `77` / `76` / `75` / `74` | `88` / `89` / `8A` / `8B` |
-| Light on / off | `72` / `71` | `8D` / `8E` |
-| Brightness | `6E` | `91` |
-| Light color | `6D` | `92` |
-| Example: fan high, up, down, up, down | `FC6574` | `039A8B` |
 
 ### How this relates to rf-protocols
 

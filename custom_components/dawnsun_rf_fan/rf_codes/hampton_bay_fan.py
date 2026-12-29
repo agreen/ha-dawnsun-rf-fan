@@ -3,10 +3,8 @@
 OOK. A press is the same frame sent several times. A frame is a start mark and then
 24 bits, most significant first: a 12-bit prefix that is the same for every remote of
 a model, 4 bits for the DIP switches and 8 bits for the button. Each bit is a space
-followed by a mark: a long space and a short mark, or a short space and a long mark.
-
-Nothing in the signal says which of the two is a one. Each model states it, so that its
-codes read naturally. A DIP switch that is on always sends the long mark.
+followed by a mark: a long space and a short mark is a one, a short space and a long
+mark is a zero. A DIP switch that is on sends a zero.
 
 The models differ in frequency, timing, prefix and button codes. Those are kept with
 the button codes of each model.
@@ -27,9 +25,8 @@ class HamptonBayFanModel:
     frequency: int
     prefix: int
     start_us: int
-    # The mark of a zero and of a one. The space before it has the other length.
-    zero_us: int
-    one_us: int
+    short_us: int
+    long_us: int
     frame_gap_us: int
     frame_count: int
 
@@ -76,23 +73,22 @@ class HamptonBayFanCommand(RadioFrequencyCommand):
 
     @property
     def code(self) -> int:
-        """The 24 bits of the frame, as this model writes them."""
-        # A switch that is on sends the long mark, which is a zero for some models
-        long_is_one = self.model.one_us > self.model.zero_us
-        switch_bits = self.remote_id if long_is_one else self.remote_id ^ 0xF
+        """The 24 bits of the frame."""
+        # A switch that is on sends a zero, but remote_id has it as a one
+        switch_bits = self.remote_id ^ 0xF
         return self.model.prefix << 12 | switch_bits << 8 | self.button
 
     @override
     def get_raw_timings(self) -> list[int]:
         """Compute one frame, ending with the space before the next frame."""
-        zero_us = self.model.zero_us
-        one_us = self.model.one_us
+        short_us = self.model.short_us
+        long_us = self.model.long_us
 
         timings: list[int] = [self.model.start_us]
         for shift in reversed(range(24)):
             if self.code >> shift & 1:
-                timings += [-zero_us, one_us]
+                timings += [-long_us, short_us]
             else:
-                timings += [-one_us, zero_us]
+                timings += [-short_us, long_us]
         timings.append(-self.model.frame_gap_us)
         return timings

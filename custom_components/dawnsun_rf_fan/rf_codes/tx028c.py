@@ -10,10 +10,10 @@ from .hampton_bay_fan import HamptonBayFanCommand, HamptonBayFanModel
 
 TX028C = HamptonBayFanModel(
     frequency=304_000_000,
-    prefix=0x039,
+    prefix=0xFC6,
     start_us=400,
-    zero_us=400,
-    one_us=800,
+    short_us=400,
+    long_us=800,
     frame_gap_us=13_900,
     frame_count=7,
 )
@@ -27,18 +27,18 @@ class HamptonBayTX028CButton(IntEnum):
     """
 
     # The fan motor and the light together
-    POWER_ON = 0x81
-    POWER_OFF = 0x82
-    FAN_OFF = 0x88
-    FAN_LOW = 0x89
-    FAN_MEDIUM = 0x8A
-    FAN_HIGH = 0x8B
-    LIGHT_ON = 0x8D
-    LIGHT_OFF = 0x8E
+    POWER_ON = 0x7E
+    POWER_OFF = 0x7D
+    FAN_OFF = 0x77
+    FAN_LOW = 0x76
+    FAN_MEDIUM = 0x75
+    FAN_HIGH = 0x74
+    LIGHT_ON = 0x72
+    LIGHT_OFF = 0x71
     # Changes for as long as the button is held
-    LIGHT_BRIGHTNESS = 0x91
+    LIGHT_BRIGHTNESS = 0x6E
     # Moves to the next color temperature
-    LIGHT_COLOR = 0x92
+    LIGHT_COLOR = 0x6D
 
     def to_command(
         self, *, remote_id: int, frame_count: int | None = None

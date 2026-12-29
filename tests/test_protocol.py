@@ -25,30 +25,30 @@ UP, DOWN = True, False
     ("switches", "button", "code"),
     [
         # Received from a TX028C-S set to up, down, up, down
-        ((UP, DOWN, UP, DOWN), Button.FAN_HIGH, 0x039A8B),
-        ((UP, DOWN, UP, DOWN), Button.FAN_MEDIUM, 0x039A8A),
-        ((UP, DOWN, UP, DOWN), Button.FAN_LOW, 0x039A89),
-        ((UP, DOWN, UP, DOWN), Button.FAN_OFF, 0x039A88),
-        ((UP, DOWN, UP, DOWN), Button.LIGHT_ON, 0x039A8D),
-        ((UP, DOWN, UP, DOWN), Button.LIGHT_OFF, 0x039A8E),
+        ((UP, DOWN, UP, DOWN), Button.FAN_HIGH, 0xFC6574),
+        ((UP, DOWN, UP, DOWN), Button.FAN_MEDIUM, 0xFC6575),
+        ((UP, DOWN, UP, DOWN), Button.FAN_LOW, 0xFC6576),
+        ((UP, DOWN, UP, DOWN), Button.FAN_OFF, 0xFC6577),
+        ((UP, DOWN, UP, DOWN), Button.LIGHT_ON, 0xFC6572),
+        ((UP, DOWN, UP, DOWN), Button.LIGHT_OFF, 0xFC6571),
         # The same remote with other switch settings
-        ((UP, DOWN, UP, UP), Button.FAN_MEDIUM, 0x039B8A),
-        ((UP, UP, UP, UP), Button.FAN_LOW, 0x039F89),
-        ((DOWN, DOWN, DOWN, DOWN), Button.FAN_MEDIUM, 0x03908A),
+        ((UP, DOWN, UP, UP), Button.FAN_MEDIUM, 0xFC6475),
+        ((UP, UP, UP, UP), Button.FAN_LOW, 0xFC6076),
+        ((DOWN, DOWN, DOWN, DOWN), Button.FAN_MEDIUM, 0xFC6F75),
         # A second TX028C-S
-        ((DOWN, UP, UP, UP), Button.LIGHT_ON, 0x03978D),
+        ((DOWN, UP, UP, UP), Button.LIGHT_ON, 0xFC6872),
     ],
 )
 def test_code(switches, button, code) -> None:
     bits = []
     for bit in f"{code:024b}":
-        bits += [-400, 800] if bit == "1" else [-800, 400]
+        bits += [-800, 400] if bit == "1" else [-400, 800]
     timings = build_command(button, switches).get_raw_timings()
     assert timings == [400, *bits, -13_900]
 
 
 def test_tr220a_signal() -> None:
-    """Speed 1, received from a TR220A set to off, on, on, off. A short pulse is 1."""
+    """Speed 1, received from a TR220A set to off, on, on, off."""
     command = build_command(HamptonBayPrefixFFFButton.FAN_LOW, digit_to_switches(6))
     assert command.frequency == 304_250_000
     bits = []
@@ -66,11 +66,11 @@ def test_switches_and_digit_match_both_ways() -> None:
 
 def test_describe_remote() -> None:
     assert (
-        describe_remote(MODELS["tx028c_s"], 0xA) == "up, down, up, down = 1010 (039A)"
+        describe_remote(MODELS["tx028c_s"], 0xA) == "up, down, up, down = 1010 (FC65)"
     )
     assert (
         describe_remote(MODELS["tx028c_s"], 0x0)
-        == "down, down, down, down = 0000 (0390)"
+        == "down, down, down, down = 0000 (FC6F)"
     )
     assert describe_remote(MODELS["tr220a"], 0x6) == "off, on, on, off = 0110 (FFF9)"
 
@@ -80,7 +80,7 @@ def test_wrong_number_of_switches() -> None:
         build_command(Button.LIGHT_ON, (UP, DOWN))
 
 
-# The button bytes up to version 0.4.0, when a short pulse counted as 1
+# The button bytes of version 0.4.0, which had its own encoder
 OLD_BUTTONS = {
     Button.LIGHT_COLOR: 0x6D,
     Button.LIGHT_BRIGHTNESS: 0x6E,
@@ -97,8 +97,7 @@ OLD_BUTTONS = {
 
 @pytest.mark.parametrize("button", Button)
 @pytest.mark.parametrize("switches", list(product((UP, DOWN), repeat=4)))
-def test_same_signal_as_with_the_old_codes(switches, button) -> None:
-    """Only the way codes are written changed, not what is sent."""
+def test_same_signal_as_version_0_4_0(switches, button) -> None:
     old_digit = int("".join("0" if up else "1" for up in switches), 2)
     old_code = 0xFC6 << 12 | old_digit << 8 | OLD_BUTTONS[button]
     old_timings = [400]

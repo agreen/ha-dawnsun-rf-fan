@@ -18,8 +18,8 @@ TR220A = HamptonBayFanModel(
     frequency=304_250_000,
     prefix=0xFFF,
     start_us=380,
-    zero_us=766,
-    one_us=380,
+    short_us=380,
+    long_us=766,
     # The remote's own gap depends on the button: 12.3 to 13.4 ms
     frame_gap_us=12_650,
     frame_count=7,

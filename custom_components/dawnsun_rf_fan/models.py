@@ -23,7 +23,7 @@ class RemoteModel:
 
     name: str
     manufacturer: str
-    signal: HamptonBayFanModel  # also says which pulse is written as 1
+    signal: HamptonBayFanModel
     switch_words: tuple[str, str]  # what on and off are called on this remote
     test: tuple[Button, Button]  # sent during setup, the light ends as it should be
 
@@ -86,7 +86,10 @@ def digit_to_switches(digit: int) -> list[bool]:
 
 
 def describe_remote(model: RemoteModel, digit: int) -> str:
-    """Return for example: up, down, up, down = 1010 (039A)."""
+    """Return for example: up, down, up, down = 1010 (FC65).
+
+    A switch that is on counts as 1 here, but is sent as 0, so 1010 gives FC65.
+    """
     on, off = model.switch_words
     switches = ", ".join(on if is_on else off for is_on in digit_to_switches(digit))
     # All codes of a remote start the same, so any button will do
