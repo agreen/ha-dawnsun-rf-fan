@@ -3,7 +3,7 @@
 # RF Ceiling Fan for Home Assistant
 
 Control ceiling fans that use the **TX028C-S** remote (304 MHz), sold with Hampton Bay and Home
-Decorators Collection fans. The **TR220A** remote (304.25 MHz) is included too, but has not been tried on a fan yet.
+Decorators Collection fans. The **TR220A** remote (304.25 MHz) works too.
 You pick the remote during setup. With a TX028C-S, each fan becomes a device in Home Assistant with:
 
 - a **fan**: off, low, medium, high
@@ -19,9 +19,9 @@ There are two parts:
    [radio frequency](https://www.home-assistant.io/integrations/radio_frequency/) platform that can send on/off keyed
    signals at 304 MHz should do.
 
-> **Status: early test version.** One real fan has been controlled through this integration, and its owner reported that
-> it works, including power on and off. The color and brightness buttons have not been tried on a fan yet, and neither has
-> the TR220A setting.
+> **Status: early test version.** Three real fans are controlled through this integration, two with a TX028C-S and one with a
+> TR220A. Their owner reports that they work, without a check of every button. Not confirmed yet: the color and brightness
+> buttons, and the TR220A's Power switch.
 
 This is an unofficial project. It is not affiliated with DawnSun, Hampton Bay, Home Decorators Collection or The Home Depot.
 
@@ -61,7 +61,8 @@ haven't tested that on every fan.
 | Fan or remote | Light | Fan speeds | Based on |
 | --- | --- | --- | --- |
 | Our first fan, TX028C-S remote (fan model not recorded) | **Tested** with this integration | **Tested** with this integration | Its owner's report that it works, not a check of each speed |
-| Our second fan, TX028C-S remote (fan model not recorded) | **Partly tested**: on, sent by test firmware | Expected: same remote model | Our own recording and test send |
+| Our second fan, TX028C-S remote (fan model not recorded) | **Tested** with this integration | **Tested** with this integration | The same |
+| Our third fan, TR220A remote (fan model not recorded) | **Tested** with this integration | **Tested** with this integration | The same |
 | Home Decorators Collection Ashby Park 52 in. (59252), TX028C-S | **Uncertain**, see below | Expected: codes are identical | [Public recordings][flipper] of the remote that came with it, all 16 switch settings |
 | Home Decorators Collection Beckford 52 in., **TX028C-2** remote | Expected: same codes | Expected: same codes | [spetryjohnson's project][spetry]. Pick TX028C-S during setup |
 | Hampton Bay fans run by [rniemand's project][rniemand] | Expected: same codes | Expected: same codes | Its source code; remote model not stated |
@@ -75,15 +76,15 @@ has the same meanings as our remote, so those two file names are probably mistak
 **Claimed elsewhere, not checked.** [One blog][blog] also lists the Ashby Park 59253 and 59259, Chelton 59246, Beckford
 YG630BN and YG630MBK, and Mena 54 in. as TX028C-S fans. It gives no source.
 
-### TR220A (not tested on a fan)
+### TR220A
 
-The codes were received from one TR220A remote (Chungear, FCC ID `KUJCE10318`), and nothing has been sent to its fan yet. Its fan,
+The codes were received from one TR220A remote (Chungear, FCC ID `KUJCE10318`), and its fan reacts to this integration. Its fan,
 light and power codes match rtl_433's [published decoder][ashby] for a Hampton Bay Ashby Park fan. Setup offers:
 
 - a **fan**: off, low, medium, high
 - **Toggle light**. This remote has one light code, so Home Assistant can't know whether the light is on
 - a **Power** switch. Which of its two codes is on and which is off comes from owners of an [HD3][hd3] and a [TX028-RS][rs], and has not
-  been tried on our TR220A's fan. It can't follow the light, so it shows as on only while the fan is on or after you turn it
+  been confirmed on our TR220A's fan. It can't follow the light, so it shows as on only while the fan is on or after you turn it
   on. The HD3's owner says power on also sets the fan to high, which Home Assistant wouldn't show
 
 It sends the light code of a remote whose O/D switch is on D. Hampton Bay's manual for a similar remote (TR221A) says D is for
