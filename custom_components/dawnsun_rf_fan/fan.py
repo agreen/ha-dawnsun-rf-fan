@@ -4,7 +4,8 @@ from typing import Any, override
 
 from homeassistant.components.fan import FanEntity, FanEntityFeature
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.const import STATE_OFF, STATE_ON
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import ExtraStoredData, RestoredExtraData
 from homeassistant.util.percentage import (
@@ -58,8 +59,24 @@ class DawnSunFan(DawnSunEntity, FanEntity):
             if speed in _SPEEDS:
                 self._last_speed = Button(speed)
         state = await self.async_get_last_state()
-        if state is not None and state.state == "on":
-            self._attr_percentage = self._percentage(self._last_speed)
+        if state is not None:
+            self._attr_percentage = {
+                STATE_ON: self._percentage(self._last_speed),
+                STATE_OFF: 0,
+            }.get(state.state)
+
+    @property
+    @override
+    def is_on(self) -> bool | None:
+        """Return None while it is not known whether the fan is running."""
+        return None if self.percentage is None else self.percentage > 0
+
+    @override
+    @callback
+    def _power_changed(self, is_on: bool | None) -> None:
+        """Follow the power buttons."""
+        self._attr_percentage = 0 if is_on is False else None
+        self.async_write_ha_state()
 
     @override
     async def async_turn_on(

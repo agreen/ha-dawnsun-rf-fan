@@ -7,6 +7,7 @@ Decorators Collection fans. Each fan becomes a device in Home Assistant with:
 
 - a **fan**: off, low, medium, high
 - a **light**: on, off
+- **Power on** and **Power off** buttons for the motor and light together
 
 There are two parts:
 
@@ -16,9 +17,8 @@ There are two parts:
    [radio frequency](https://www.home-assistant.io/integrations/radio_frequency/) platform that can send on/off keyed
    signals at 304 MHz should do.
 
-> **Status: early test version.** No real fan has been controlled through this integration yet. It has only been run
-> against a simulated transmitter. The same light codes, sent by test firmware, have switched two real fans. The fan speed
-> codes were received from a real remote but have never been sent to a fan.
+> **Status: early test version.** One real fan has been controlled through this integration, and its owner reported that
+> it works. The power buttons are new and have not been tried on a fan yet.
 
 This is an unofficial project. It is not affiliated with DawnSun, Hampton Bay, Home Decorators Collection or The Home Depot.
 
@@ -28,14 +28,15 @@ Look at the label on the back of the remote or inside its battery cover. The rem
 
 | Fan or remote | Light | Fan speeds | Based on |
 | --- | --- | --- | --- |
-| Two fans with TX028C-S remotes (fan models not recorded) | **Tested**: on and off on one, on only on the other | Codes received from one remote, not sent yet | Our own recordings and test sends |
+| Our first fan, TX028C-S remote (fan model not recorded) | **Tested** with this integration | **Tested** with this integration | Its owner's report that it works, not a check of each speed |
+| Our second fan, TX028C-S remote (fan model not recorded) | **Partly tested**: on, sent by test firmware | Expected: same remote model | Our own recording and test send |
 | Home Decorators Collection Ashby Park 52 in. (59252), TX028C-S | **Uncertain**, see below | Expected: codes are identical | [Public recordings][flipper] of the remote that came with it, all 16 switch settings |
 | Hampton Bay fans run by [rniemand's project][rniemand] | Expected: same codes | Expected: same codes | Its source code; remote model not stated |
 
 **Tested** means a fan was seen to react. **Expected** means the codes match, but nobody has reported trying this integration.
 
 **Ashby Park light.** In those recordings the files named light on and light off hold `7D` and `7E`. On our remote `7D` is
-"turn everything off", and its light buttons send `72` and `71`. Either the files are named differently or that remote
+power off, and its light buttons send `72` and `71`. Either the files are named differently or that remote
 is. If your fan's speeds work but its light doesn't, please open an issue.
 
 **Claimed elsewhere, not checked.** [One blog][blog] also lists the Ashby Park 59253 and 59259, Chelton 59246, Beckford
@@ -128,8 +129,10 @@ If the board can't join your Wi-Fi, it opens a hotspot without a password. The p
 
 ## Good to know
 
-- **State is assumed.** The fan never answers, so Home Assistant shows what it last sent. If someone uses the physical
-  remote, Home Assistant won't notice.
+- **The state is a best guess.** The fan never reports back, so Home Assistant shows what it last sent. If someone uses
+  the physical remote, or the fan misses a signal, Home Assistant won't notice.
+- **Power on leaves the state unknown.** We don't know which speed and light setting the fan comes back with, so the fan
+  and light show as unknown until you next use them. Power off shows both as off.
 - **On and off are separate codes**, not a toggle. Sending "off" to a fan that is already off should do no harm.
 - **Turning the fan on** without a speed uses the last speed, or low the first time.
 - **Dimming and light color** are not supported yet. The codes are known (see below).
@@ -150,8 +153,8 @@ The switches are 4 bits, switch 1 first. Up is `0` and down is `1`, so up, down,
 | Fan high / medium / low / off | `74` / `75` / `76` / `77` | yes |
 | Brightness (repeats while held) | `6E` | no |
 | Light color | `6D` | no |
-| Everything off | `7D` | no |
-| Probably "on" | `7E` | no |
+| Power off (motor and light) | `7D` | yes |
+| Power on | `7E` | yes, unconfirmed |
 
 | Property | Value |
 | --- | --- |
@@ -161,6 +164,9 @@ The switches are 4 bits, switch 1 first. Up is `0` and down is `1`, so up, down,
 | Bit 1 | 800 µs off, 400 µs on |
 | Bit 0 | 400 µs off, 800 µs on |
 | Between repeats | 13.9 ms off |
+
+`7E` was received from our remote, but its button wasn't noted. [rniemand's project][rniemand] also reads it as the fan
+coming back on.
 
 Speed, brightness and color bytes match all 96 of those [public recordings][flipper], for every switch setting.
 

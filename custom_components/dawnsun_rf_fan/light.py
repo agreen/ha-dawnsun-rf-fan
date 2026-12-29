@@ -4,8 +4,8 @@ from typing import Any, override
 
 from homeassistant.components.light import ColorMode, LightEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_ON
-from homeassistant.core import HomeAssistant
+from homeassistant.const import STATE_OFF, STATE_ON
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .entity import DawnSunEntity
@@ -35,7 +35,14 @@ class DawnSunLight(DawnSunEntity, LightEntity):
         """Restore the last known state."""
         await super().async_added_to_hass()
         if (state := await self.async_get_last_state()) is not None:
-            self._attr_is_on = state.state == STATE_ON
+            self._attr_is_on = {STATE_ON: True, STATE_OFF: False}.get(state.state)
+
+    @override
+    @callback
+    def _power_changed(self, is_on: bool | None) -> None:
+        """Follow the power buttons."""
+        self._attr_is_on = is_on
+        self.async_write_ha_state()
 
     @override
     async def async_turn_on(self, **kwargs: Any) -> None:

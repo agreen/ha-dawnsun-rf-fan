@@ -1,0 +1,12 @@
+{
+  "entity": {
+    "button": {
+      "power_on": {
+        "default": "mdi:power-on"
+      },
+      "power_off": {
+        "default": "mdi:power-off"
+      }
+    }
+  }
+}
