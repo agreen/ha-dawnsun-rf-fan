@@ -92,15 +92,15 @@ boards and settings. The package needs ESPHome 2026.12 or later.
 # Your own config for an ESP32 board, for ESPHome Device Builder. The secrets go in Device Builder's own Secrets.
 
 substitutions:
-  name: rf-proxy-esp32
-  friendly_name: RF Proxy ESP32
+  name: rf-proxy-a1b2c3         # any unique name. Boards you adopt get the end of their MAC address here
+  friendly_name: RF Proxy a1b2c3
 
 packages:
   agreen.cc1101-rf-proxy: github://agreen/esphome-cc1101-rf-proxy/cc1101-rf-proxy-esp32.yaml@main
 
 esphome:
   name: ${name}
-  name_add_mac_suffix: false
+  name_add_mac_suffix: false    # the name above is already complete
   friendly_name: ${friendly_name}
 
 api:
