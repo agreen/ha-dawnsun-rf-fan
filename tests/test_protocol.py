@@ -2,7 +2,14 @@
 
 import pytest
 
-from custom_components.dawnsun_rf_fan.protocol import Button, FanCommand, build_code
+from custom_components.dawnsun_rf_fan.protocol import (
+    Button,
+    FanCommand,
+    build_code,
+    describe_remote,
+    digit_to_switches,
+    switches_to_digit,
+)
 
 UP, DOWN = True, False
 
@@ -27,6 +34,18 @@ UP, DOWN = True, False
 )
 def test_code(switches, button, code) -> None:
     assert build_code(switches, button) == code
+
+
+def test_switches_and_digit_match_both_ways() -> None:
+    assert switches_to_digit((UP, DOWN, UP, DOWN)) == 5
+    assert digit_to_switches(8) == [DOWN, UP, UP, UP]
+    for digit in range(16):
+        assert switches_to_digit(digit_to_switches(digit)) == digit
+
+
+def test_describe_remote() -> None:
+    assert describe_remote(0x5) == "up, down, up, down = 5 (FC65)"
+    assert describe_remote(0xF) == "down, down, down, down = F (FC6F)"
 
 
 def test_wrong_number_of_switches() -> None:

@@ -76,11 +76,13 @@ Then:
 
 1. Go to **Settings > Devices & services > Add integration** and search for **DawnSun RF Ceiling Fan**.
 2. Pick your transmitter.
-3. Open the remote's battery cover and copy its four small switches. Up is on.
+3. Pick your remote from a list that shows the switch positions and the matching code, such as
+   `up, down, up, down = 5 (FC65)`. Either look at the four small switches under the battery cover, or go by the code if
+   you already know it: a received code of `FC6574` means `5`. Up is on.
 4. Choose **Send the test** to switch the light off and on, or save without testing.
 
 Repeat for each fan. Fans are told apart by their switches, so two fans in range of each other need different settings.
-To change the switches or transmitter later, use **Reconfigure** on the integration's page.
+To see or change the remote's code or the transmitter later, use **Reconfigure** on the integration's page.
 
 ## Sample ESPHome transmitter
 

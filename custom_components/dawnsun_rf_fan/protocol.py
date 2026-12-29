@@ -35,14 +35,30 @@ class Button(IntEnum):
     FAN_OFF = 0x77
 
 
-def build_code(switches: Sequence[bool], button: Button) -> int:
-    """Return the 24-bit code for DIP switches 1 to 4 (True = up) and a button."""
+def switches_to_digit(switches: Sequence[bool]) -> int:
+    """Return the remote's own part of the code, 0 to 15 (True = up)."""
     if len(switches) != 4:
         raise ValueError("expected 4 DIP switches")
     digit = 0
     for is_up in switches:
         digit = digit << 1 | (not is_up)  # up is sent as 0, down as 1
-    return _PREFIX << 12 | digit << 8 | button
+    return digit
+
+
+def digit_to_switches(digit: int) -> list[bool]:
+    """Return DIP switches 1 to 4 (True = up) for the remote's part of the code."""
+    return [not digit >> position & 1 for position in (3, 2, 1, 0)]
+
+
+def describe_remote(digit: int) -> str:
+    """Return for example: up, down, up, down = 5 (FC65)."""
+    switches = ", ".join("up" if up else "down" for up in digit_to_switches(digit))
+    return f"{switches} = {digit:X} ({_PREFIX:X}{digit:X})"
+
+
+def build_code(switches: Sequence[bool], button: Button) -> int:
+    """Return the 24-bit code for DIP switches 1 to 4 (True = up) and a button."""
+    return _PREFIX << 12 | switches_to_digit(switches) << 8 | button
 
 
 class FanCommand(RadioFrequencyCommand):

@@ -2,12 +2,14 @@
 
 from unittest.mock import patch
 
+import probatio
 import pytest
 
 from custom_components.dawnsun_rf_fan.const import DOMAIN
 
 SWITCHES = {"switch_1": True, "switch_2": False, "switch_3": True, "switch_4": False}
-DATA = {"transmitter": "radio_frequency.fake", **SWITCHES}
+DATA = {"transmitter": "radio_frequency.fake", **SWITCHES}  # as stored
+FORM = {"transmitter": "radio_frequency.fake", "remote": "5"}  # as filled in
 
 
 @pytest.fixture(autouse=True)
@@ -33,9 +35,18 @@ async def _pick(hass, result, option):
 async def test_add_with_test_and_change(hass, transmitter) -> None:
     result = await _start(hass)
     assert result["step_id"] == "user"
-    wrong = {**DATA, "switch_4": True}
+    [remote] = [key for key in result["data_schema"].schema if key == "remote"]
+    assert remote.default is probatio.UNDEFINED
+    options = result["data_schema"].schema[remote].config["options"]
+    assert len(options) == 16
+    assert options[5] == {"value": "5", "label": "up, down, up, down = 5 (FC65)"}
+
+    wrong = {**FORM, "remote": "4"}
     result = await _next(hass, result, {"name": "Bedroom", **wrong})
     assert result["step_id"] == "ready"
+    assert result["description_placeholders"] == {
+        "remote": "up, down, up, up = 4 (FC64)"
+    }
     assert transmitter.sent == []
 
     result = await _pick(hass, result, "test")
@@ -46,7 +57,7 @@ async def test_add_with_test_and_change(hass, transmitter) -> None:
     defaults = {str(key): key.default() for key in result["data_schema"].schema}
     assert defaults == {"name": "Bedroom", **wrong}
 
-    result = await _next(hass, result, {"name": "Bedroom", **DATA})
+    result = await _next(hass, result, {"name": "Bedroom", **FORM})
     result = await _pick(hass, result, "finish")
     assert result["type"] == "create_entry"
     assert result["title"] == "Bedroom"
@@ -56,7 +67,7 @@ async def test_add_with_test_and_change(hass, transmitter) -> None:
 
 async def test_test_fails(hass, transmitter) -> None:
     transmitter.fail = True
-    result = await _next(hass, await _start(hass), {"name": "Bedroom", **DATA})
+    result = await _next(hass, await _start(hass), {"name": "Bedroom", **FORM})
     result = await _pick(hass, result, "test")
     assert result["step_id"] == "test_failed"
     transmitter.fail = False
@@ -65,10 +76,10 @@ async def test_test_fails(hass, transmitter) -> None:
 
 
 async def test_duplicate_and_reconfigure(hass, transmitter) -> None:
-    result = await _next(hass, await _start(hass), {"name": "Bedroom", **DATA})
+    result = await _next(hass, await _start(hass), {"name": "Bedroom", **FORM})
     await _pick(hass, result, "finish")
 
-    result = await _next(hass, await _start(hass), {"name": "Again", **DATA})
+    result = await _next(hass, await _start(hass), {"name": "Again", **FORM})
     assert result["reason"] == "already_configured"
 
     [entry] = hass.config_entries.async_entries(DOMAIN)
@@ -76,7 +87,9 @@ async def test_duplicate_and_reconfigure(hass, transmitter) -> None:
         DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id}
     )
     assert result["step_id"] == "reconfigure"
-    result = await _next(hass, result, {**DATA, "switch_1": False})
+    defaults = {str(key): key.default() for key in result["data_schema"].schema}
+    assert defaults == FORM
+    result = await _next(hass, result, {**FORM, "remote": "D"})
     result = await _pick(hass, result, "finish")
     assert result["reason"] == "reconfigure_successful"
     assert entry.data == {**DATA, "switch_1": False}

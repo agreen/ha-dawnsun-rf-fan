@@ -1,4 +1,4 @@
-"""Config flow: pick a transmitter, copy the DIP switches, test the light."""
+"""Config flow: pick a transmitter and the remote's switches or code, test the light."""
 
 import asyncio
 from typing import Any, override
@@ -18,9 +18,29 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import selector
 
 from .const import CONF_SWITCHES, CONF_TRANSMITTER, DOMAIN, NAME
-from .protocol import FREQUENCY, MODULATION, Button, FanCommand
+from .protocol import (
+    FREQUENCY,
+    MODULATION,
+    Button,
+    FanCommand,
+    describe_remote,
+    digit_to_switches,
+    switches_to_digit,
+)
 
 _TEST_PAUSE = 1.5
+
+# Form field only. The entry stores the four switches.
+_CONF_REMOTE = "remote"
+_REMOTE_SELECTOR = selector.SelectSelector(
+    selector.SelectSelectorConfig(
+        options=[
+            selector.SelectOptionDict(value=f"{digit:X}", label=describe_remote(digit))
+            for digit in range(16)
+        ],
+        mode=selector.SelectSelectorMode.DROPDOWN,
+    )
+)
 
 
 class DawnSunConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -32,6 +52,10 @@ class DawnSunConfigFlow(ConfigFlow, domain=DOMAIN):
         """Initialize the flow."""
         self._name = NAME
         self._data: dict[str, Any] = {}
+
+    @property
+    def _digit(self) -> int:
+        return switches_to_digit([self._data[key] for key in CONF_SWITCHES])
 
     @override
     async def async_step_user(
@@ -59,8 +83,12 @@ class DawnSunConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="no_compatible_transmitters")
 
         if user_input is not None:
-            self._name = user_input.pop(CONF_NAME, self._name)
-            self._data = user_input
+            self._name = user_input.get(CONF_NAME, self._name)
+            switches = digit_to_switches(int(user_input[_CONF_REMOTE], 16))
+            self._data = {
+                CONF_TRANSMITTER: user_input[CONF_TRANSMITTER],
+                **dict(zip(CONF_SWITCHES, switches, strict=True)),
+            }
             same_fan = self._async_current_entries()
             if self.source == SOURCE_RECONFIGURE:
                 same_fan.remove(self._get_reconfigure_entry())
@@ -79,10 +107,9 @@ class DawnSunConfigFlow(ConfigFlow, domain=DOMAIN):
         ] = selector.EntitySelector(
             selector.EntitySelectorConfig(include_entities=transmitters)
         )
-        for key in CONF_SWITCHES:
-            schema[probatio.Required(key, default=self._data.get(key, False))] = (
-                selector.BooleanSelector()
-            )
+        # No default for a new fan, so a wrong setting is never picked by accident.
+        remote = f"{self._digit:X}" if self._data else probatio.UNDEFINED
+        schema[probatio.Required(_CONF_REMOTE, default=remote)] = _REMOTE_SELECTOR
         return self.async_show_form(
             step_id=step_id, data_schema=probatio.Schema(schema)
         )
@@ -91,7 +118,11 @@ class DawnSunConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Offer the test. Nothing is sent until the user asks for it."""
-        return self.async_show_menu(step_id="ready", menu_options=["test", "finish"])
+        return self.async_show_menu(
+            step_id="ready",
+            menu_options=["test", "finish"],
+            description_placeholders={"remote": describe_remote(self._digit)},
+        )
 
     async def async_step_test(
         self, user_input: dict[str, Any] | None = None
@@ -116,7 +147,9 @@ class DawnSunConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Ask whether the light reacted."""
         return self.async_show_menu(
-            step_id="tested", menu_options=["finish", "test", "change"]
+            step_id="tested",
+            menu_options=["finish", "test", "change"],
+            description_placeholders={"remote": describe_remote(self._digit)},
         )
 
     async def async_step_test_failed(

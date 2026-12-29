@@ -9,36 +9,32 @@
     "step": {
       "user": {
         "title": "Add a ceiling fan",
-        "description": "Open the battery cover of the fan's remote and copy its four small switches, from left to right.",
+        "description": "Open the battery cover of the fan's remote and find its four small switches. Pick the line that matches them, from switch 1 to switch 4. If you already know the remote's code, pick the line with that code instead.",
         "data": {
           "name": "Name",
           "transmitter": "Radio frequency transmitter",
-          "switch_1": "Switch 1 up (on)",
-          "switch_2": "Switch 2 up (on)",
-          "switch_3": "Switch 3 up (on)",
-          "switch_4": "Switch 4 up (on)"
+          "remote": "Remote switches and code"
         },
         "data_description": {
-          "transmitter": "The transmitter that will send to this fan. It must be able to send at 304 MHz."
+          "transmitter": "The transmitter that will send to this fan. It must be able to send at 304 MHz.",
+          "remote": "The part after = is the remote's code, then how all its signals start. For example, up, down, up, down gives code 5, and its signals start with FC65."
         }
       },
       "reconfigure": {
         "title": "Change the ceiling fan",
-        "description": "Open the battery cover of the fan's remote and copy its four small switches, from left to right.",
+        "description": "Open the battery cover of the fan's remote and find its four small switches. Pick the line that matches them, from switch 1 to switch 4. If you already know the remote's code, pick the line with that code instead.",
         "data": {
           "transmitter": "Radio frequency transmitter",
-          "switch_1": "Switch 1 up (on)",
-          "switch_2": "Switch 2 up (on)",
-          "switch_3": "Switch 3 up (on)",
-          "switch_4": "Switch 4 up (on)"
+          "remote": "Remote switches and code"
         },
         "data_description": {
-          "transmitter": "The transmitter that will send to this fan. It must be able to send at 304 MHz."
+          "transmitter": "The transmitter that will send to this fan. It must be able to send at 304 MHz.",
+          "remote": "The part after = is the remote's code, then how all its signals start. For example, up, down, up, down gives code 5, and its signals start with FC65."
         }
       },
       "ready": {
         "title": "Test the fan's light?",
-        "description": "The test sends light off, then light on. The light should be on at the end.",
+        "description": "Remote: {remote}\n\nThe test sends light off, then light on. The light should be on at the end.",
         "menu_options": {
           "test": "Send the test",
           "finish": "Save without testing"
@@ -46,7 +42,7 @@
       },
       "tested": {
         "title": "Did the light react?",
-        "description": "Light off and light on were sent. If nothing happened, check the switches and that the transmitter is in range.",
+        "description": "Remote: {remote}\n\nLight off and light on were sent. If nothing happened, check the switches and that the transmitter is in range.",
         "menu_options": {
           "finish": "Yes, save",
           "test": "Send it again",
