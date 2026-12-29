@@ -51,7 +51,7 @@ YG630BN and YG630MBK, and Mena 54 in. as TX028C-S fans. It gives no source.
 | HD3 | [Decoded by others][hd3]: 25 bits with different button codes |
 | Hampton Bay remotes with 12-bit codes, CHQ8BT7030T | [Recordings][flipper-fans] show a different, shorter code |
 | Hampton Bay remotes with codes starting `D0BC` | [Similar signal][d0bc], different codes and timing |
-| Harbor Breeze remotes with an `A25` FCC ID | Same FCC prefix, different signal. Home Assistant's [rf-protocols][rfp] library has its codes |
+| Harbor Breeze remotes with an `A25` FCC ID | Same way of sending bits, but different codes, frequency (315 MHz) and timing (about 440 to 490 / 880 to 950 µs). Home Assistant's [rf-protocols][rfp] library has its codes |
 
 ### Check your own remote
 
@@ -170,6 +170,10 @@ The switches are 4 bits, switch 1 first. Up is `0` and down is `1`, so up, down,
 | Bit 1 | 800 µs off, 400 µs on |
 | Bit 0 | 400 µs off, 800 µs on |
 | Between repeats | 13.9 ms off |
+
+**How this relates to rf-protocols.** [rf-protocols][rfp] is the library Home Assistant uses to describe radio signals.
+This integration builds its commands on the library's `RadioFrequencyCommand` class, which is what lets it send through any
+transmitter in Home Assistant. The library has no TX028C-S codes yet, so the encoder for them is in this repository.
 
 Speed, brightness and color bytes match all 96 of those [public recordings][flipper], for every switch setting.
 
