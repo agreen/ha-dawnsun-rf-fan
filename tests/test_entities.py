@@ -1,8 +1,5 @@
 """The entities of a fan."""
 
-from dataclasses import replace
-from unittest.mock import patch
-
 import pytest
 from homeassistant.core import State
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -14,7 +11,6 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.dawnsun_rf_fan.const import DOMAIN
-from custom_components.dawnsun_rf_fan.models import MODELS
 
 FAN = "fan.bedroom"
 LIGHT = "light.bedroom_light"
@@ -337,44 +333,19 @@ async def test_tr220a(hass, transmitter) -> None:
     await _setup(hass, entry)
     entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
     assert sorted(entity.entity_id for entity in entities) == [
-        "button.office_power_code_64",
-        "button.office_power_code_65",
         "button.office_toggle_light",
         "fan.office",
+        "switch.office_power",
     ]
     for percentage in (33, 66, 100, 0):
         await _call(hass, "fan.office", "set_percentage", percentage=percentage)
-    for button in ("toggle_light", "power_code_64", "power_code_65"):
-        await _call(hass, f"button.office_{button}", "press")
-    assert transmitter.codes == [
-        "0006FC",
-        "0006FD",
-        "0006FE",
-        "0006FF",
-        "0006E4",
-        "000664",
-        "000665",
-    ]
+    await _call(hass, "button.office_toggle_light", "press")
+    assert transmitter.codes == ["0006FC", "0006FD", "0006FE", "0006FF", "0006E4"]
 
-    # Once it is known which power code is on, they can become a normal switch
-    tr220a = MODELS["tr220a"]
-    known = replace(
-        tr220a,
-        power=(tr220a.buttons["power_65"], tr220a.buttons["power_64"]),
-        buttons={"toggle_light": tr220a.buttons["toggle_light"]},
-    )
     transmitter.sent.clear()
-    with patch.dict(MODELS, tr220a=known):
-        await _reload(hass, entry)
-        entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
-        assert sorted(entity.entity_id for entity in entities) == [
-            "button.office_toggle_light",
-            "fan.office",
-            "switch.office_power",
-        ]
-        await _call(hass, "fan.office", "set_percentage", percentage=66)
-        await _call(hass, "switch.office_power", "turn_off")
-        assert hass.states.get("fan.office").state == "off"
-        await _call(hass, "switch.office_power", "turn_on")
-        assert hass.states.get("fan.office").attributes["percentage"] == 66
+    await _call(hass, "fan.office", "set_percentage", percentage=66)
+    await _call(hass, "switch.office_power", "turn_off")
+    assert hass.states.get("fan.office").state == "off"
+    await _call(hass, "switch.office_power", "turn_on")
+    assert hass.states.get("fan.office").attributes["percentage"] == 66
     assert transmitter.codes == ["0006FD", "000664", "000665"]

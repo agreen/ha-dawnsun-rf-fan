@@ -6,7 +6,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .const import CONF_MODEL, DEFAULT_HOLD_SECONDS, DOMAIN
 from .entity import DawnSunConfigEntry, DawnSunData
-from .models import DEFAULT_MODEL, MODELS
+from .models import DEFAULT_MODEL
 
 PLATFORMS = [
     Platform.BUTTON,
@@ -30,10 +30,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: DawnSunConfigEntry) -> b
     """Set up a fan from a config entry."""
     entry.runtime_data = DawnSunData(DEFAULT_HOLD_SECONDS)
 
-    # A power switch replaces separate power buttons, such as those of version 0.3.0
+    # Version 0.3.0 had two power buttons where there is now one switch
     registry = er.async_get(hass)
-    old_keys = ("power_on", "power_off", "power_64", "power_65")
-    for key in old_keys if MODELS[entry.data[CONF_MODEL]].power else ():
+    for key in ("power_on", "power_off"):
         if entity_id := registry.async_get_entity_id(
             Platform.BUTTON, DOMAIN, f"{entry.entry_id}_{key}"
         ):

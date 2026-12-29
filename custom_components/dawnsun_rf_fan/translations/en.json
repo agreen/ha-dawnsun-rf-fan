@@ -84,12 +84,6 @@
       },
       "toggle_light": {
         "name": "Toggle light"
-      },
-      "power_64": {
-        "name": "Power code 64"
-      },
-      "power_65": {
-        "name": "Power code 65"
       }
     },
     "light": {

@@ -54,8 +54,9 @@ light and power codes match rtl_433's [published decoder][ashby] for a Hampton B
 
 - a **fan**: off, low, medium, high
 - **Toggle light**. This remote has one light code, so Home Assistant can't know whether the light is on
-- **Power code 64** and **Power code 65**. Owners of an [HD3][hd3] and a [TX028-RS][rs] report that `65` is on and `64` is off.
-  They become one Power switch once that is confirmed on a TR220A's fan
+- a **Power** switch. Which code is on and which is off comes from owners of an [HD3][hd3] and a [TX028-RS][rs], and has not
+  been tried on our TR220A's fan. It can't follow the light, so it shows as on only while the fan is on or after you turn it
+  on. The HD3's owner says power on also sets the fan to high, which Home Assistant wouldn't show
 
 It sends the light code of a remote whose O/D switch is on D. Hampton Bay's manual for a similar remote (TR221A) says D is for
 dimmable bulbs and O for others.
