@@ -37,8 +37,8 @@ Go by the model, **TX028C-S**. The FCC ID `A25-TX028` alone isn't enough, becaus
 
 **Tested** means a fan was seen to react. **Expected** means the codes match, but nobody has reported trying this integration.
 
-**Ashby Park light.** In those recordings the files named light on and light off hold `7D` and `7E`. On our remote `7D` is
-power off, and its light buttons send `72` and `71`. Either the files are named differently or that remote
+**Ashby Park light.** In those recordings the files named light on and light off hold `82` and `81`. On our remote `82` is
+power off, and its light buttons send `8D` and `8E`. Either the files are named differently or that remote
 is. If your fan's speeds work but its light doesn't, please open an issue.
 
 **Claimed elsewhere, not checked.** [One blog][blog] also lists the Ashby Park 59253 and 59259, Chelton 59246, Beckford
@@ -48,16 +48,16 @@ YG630BN and YG630MBK, and Mena 54 in. as TX028C-S fans. It gives no source.
 
 | Remote | Why |
 | --- | --- |
-| Other TX028 versions (TX028C-L, -N, -R, -RS and so on) | They appear to use a similar signal with different codes. In the FCC test reports for `A25-TX028` (page 19) and `A25-TXO28` (page 23), the plots of a TX028-N don't appear to start with `FC6`. That is our reading of the plots, not something the reports state. Sellers disagree on whether these remotes are interchangeable |
+| Other TX028 versions (TX028C-L, -N, -R, -RS and so on) | They appear to use a similar signal with different codes. In the FCC test reports for `A25-TX028` (page 19) and `A25-TXO28` (page 23), the plots of a TX028-N don't appear to start with `039`. That is our reading of the plots, not something the reports state. Sellers disagree on whether these remotes are interchangeable |
 | HD3 | [Decoded by others][hd3]: 25 bits with different button codes |
 | Hampton Bay remotes with 12-bit codes, CHQ8BT7030T | [Recordings][flipper-fans] show a different, shorter code |
-| Hampton Bay remotes with codes starting `D0BC` | [Similar signal][d0bc], different codes and timing |
+| Hampton Bay remotes with codes starting `2F43` (`D0BC` in [this project][d0bc]) | [Similar signal][d0bc], different codes and timing |
 | Harbor Breeze remotes with an `A25` FCC ID | Same way of sending bits, but different codes, frequency (315 MHz) and timing (about 440 to 490 / 880 to 950 µs). Home Assistant's [rf-protocols][rfp] library has its codes |
 
 ### Check your own remote
 
 With an RTL-SDR and [rtl_433](https://github.com/merbanan/rtl_433), run `rtl_433 -c tools/tx028.conf` and press a button.
-If the code starts with `FC6` and ends in a byte from the [table below](#the-signal), your fan should work. Please open an
+If the code starts with `039` and ends in a byte from the [table below](#the-signal), your fan should work. Please open an
 issue with your fan's model, the remote's label and what worked, so the table can grow.
 There is a [form for it](https://github.com/agreen/ha-dawnsun-rf-fan/issues/new?template=fan-report.yml).
 
@@ -80,8 +80,9 @@ Then:
 1. Go to **Settings > Devices & services > Add integration** and search for **DawnSun RF Ceiling Fan**.
 2. Pick your transmitter.
 3. Pick your remote from a list that shows the switch positions and the matching code, such as
-   `up, down, up, down = 5 (FC65)`. Either look at the four small switches under the battery cover, or go by the code if
-   you already know it: a received code of `FC6574` means `5`. Up is on.
+   `up, down, up, down = A (039A)`. Either look at the four small switches under the battery cover, or go by the code if
+   you already know it: a received code of `039A8B` means `A`. Up is on. If your code starts with `FC6`, it is written
+   the other way around, see [Old codes](#old-codes).
 4. Choose **Send the test** to switch the light off and on, or save without testing.
 
 Repeat for each fan. Fans are told apart by their switches, so two fans in range of each other need different settings.
@@ -149,30 +150,52 @@ If the board can't join your Wi-Fi, it opens a hotspot without a password. The p
 
 A press is one fixed 24-bit code, sent 7 times, or for as long as brightness is held:
 
-    FC6     5             74
+    039     A             8B
     fixed   DIP switches  button
 
-The switches are 4 bits, switch 1 first. Up is `0` and down is `1`, so up, down, up, down is `0101` = `5`.
+**A long pulse counts as 1** and a short pulse as 0. The switches are 4 bits, switch 1 first. Up (on) is `1` and down is
+`0`, so up, down, up, down is `1010` = `A`.
 
 | Button | Byte | Used here |
 | --- | --- | --- |
-| Light on / off | `72` / `71` | yes |
-| Fan high / medium / low / off | `74` / `75` / `76` / `77` | yes |
-| Brightness (repeats while held) | `6E` | yes |
-| Light color (next one) | `6D` | yes |
-| Power off (motor and light) | `7D` | yes |
-| Power on | `7E` | yes |
+| Power on | `81` | yes |
+| Power off (motor and light) | `82` | yes |
+| Fan off / low / medium / high | `88` / `89` / `8A` / `8B` | yes |
+| Light on / off | `8D` / `8E` | yes |
+| Brightness (repeats while held) | `91` | yes |
+| Light color (next one) | `92` | yes |
 
 | Property | Value |
 | --- | --- |
 | Frequency | 304.0 MHz |
 | Modulation | On/off keying |
 | Start | 400 µs on |
-| Bit 1 | 800 µs off, 400 µs on |
-| Bit 0 | 400 µs off, 800 µs on |
+| Bit 1 | 400 µs off, 800 µs on |
+| Bit 0 | 800 µs off, 400 µs on |
 | Between repeats | 13.9 ms off |
 
-**How this relates to rf-protocols.** [rf-protocols][rfp] is the library Home Assistant uses to describe radio signals.
+### Old codes
+
+Which pulse counts as 1 is only a way of writing things down. Up to version 0.4.0 this project counted a **short** pulse as
+1, and [rniemand's project][rniemand] still does. Every bit is the other way around there, but the signal sent is exactly
+the same. To convert a code, subtract it from `FFFFFF`.
+
+| | Old | New |
+| --- | --- | --- |
+| Start of every code | `FC6` | `039` |
+| Switches up, down, up, down | `5` | `A` |
+| Switches down, up, up, up | `8` | `7` |
+| Switches all up / all down | `0` / `F` | `F` / `0` |
+| Power on / off | `7E` / `7D` | `81` / `82` |
+| Fan off / low / medium / high | `77` / `76` / `75` / `74` | `88` / `89` / `8A` / `8B` |
+| Light on / off | `72` / `71` | `8D` / `8E` |
+| Brightness | `6E` | `91` |
+| Light color | `6D` | `92` |
+| Example: fan high, up, down, up, down | `FC6574` | `039A8B` |
+
+### How this relates to rf-protocols
+
+[rf-protocols][rfp] is the library Home Assistant uses to describe radio signals.
 This integration builds its commands on the library's `RadioFrequencyCommand` class, which is what lets it send through any
 transmitter in Home Assistant. The library has no TX028C-S codes yet, so the encoder for them is in this repository.
 

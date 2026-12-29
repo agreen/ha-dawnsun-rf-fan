@@ -16,7 +16,10 @@ from .protocol import Button
 PARALLEL_UPDATES = 1
 
 _SPEEDS = [Button.FAN_LOW, Button.FAN_MEDIUM, Button.FAN_HIGH]
-_LAST_SPEED = "last_speed"
+_SPEED = "speed"  # 1 (low) to 3 (high)
+# Up to version 0.4.0 the speed was stored as the button byte used then
+_OLD_LAST_SPEED = "last_speed"
+_OLD_SPEEDS = {0x76: 1, 0x75: 2, 0x74: 3}
 
 
 async def async_setup_entry(
@@ -44,14 +47,15 @@ class DawnSunFan(DawnSunPart, FanEntity):
 
     @override
     def _stored(self) -> dict[str, Any]:
-        return {**super()._stored(), _LAST_SPEED: int(self._last_speed)}
+        return {**super()._stored(), _SPEED: _SPEEDS.index(self._last_speed) + 1}
 
     @override
     @callback
     def _restore(self, stored: dict[str, Any]) -> None:
         super()._restore(stored)
-        if (speed := stored.get(_LAST_SPEED)) in _SPEEDS:
-            self._last_speed = Button(speed)
+        speed = stored.get(_SPEED, _OLD_SPEEDS.get(stored.get(_OLD_LAST_SPEED)))
+        if speed is not None:
+            self._last_speed = _SPEEDS[speed - 1]
 
     @override
     @callback

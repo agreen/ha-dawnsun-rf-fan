@@ -9,7 +9,7 @@ from custom_components.dawnsun_rf_fan.const import DOMAIN
 
 SWITCHES = {"switch_1": True, "switch_2": False, "switch_3": True, "switch_4": False}
 DATA = {"transmitter": "radio_frequency.fake", **SWITCHES}  # as stored
-FORM = {"transmitter": "radio_frequency.fake", "remote": "5"}  # as filled in
+FORM = {"transmitter": "radio_frequency.fake", "remote": "A"}  # as filled in
 
 
 @pytest.fixture(autouse=True)
@@ -39,19 +39,19 @@ async def test_add_with_test_and_change(hass, transmitter) -> None:
     assert remote.default is probatio.UNDEFINED
     options = result["data_schema"].schema[remote].config["options"]
     assert len(options) == 16
-    assert options[5] == {"value": "5", "label": "up, down, up, down = 5 (FC65)"}
+    assert options[10] == {"value": "A", "label": "up, down, up, down = A (039A)"}
 
-    wrong = {**FORM, "remote": "4"}
+    wrong = {**FORM, "remote": "B"}
     result = await _next(hass, result, {"name": "Bedroom", **wrong})
     assert result["step_id"] == "ready"
     assert result["description_placeholders"] == {
-        "remote": "up, down, up, up = 4 (FC64)"
+        "remote": "up, down, up, up = B (039B)"
     }
     assert transmitter.sent == []
 
     result = await _pick(hass, result, "test")
     assert result["step_id"] == "tested"
-    assert transmitter.codes == ["FC6471", "FC6472"]
+    assert transmitter.codes == ["039B8E", "039B8D"]
 
     result = await _pick(hass, result, "change")
     defaults = {str(key): key.default() for key in result["data_schema"].schema}
@@ -89,7 +89,7 @@ async def test_duplicate_and_reconfigure(hass, transmitter) -> None:
     assert result["step_id"] == "reconfigure"
     defaults = {str(key): key.default() for key in result["data_schema"].schema}
     assert defaults == FORM
-    result = await _next(hass, result, {**FORM, "remote": "D"})
+    result = await _next(hass, result, {**FORM, "remote": "2"})
     result = await _pick(hass, result, "finish")
     assert result["reason"] == "reconfigure_successful"
     assert entry.data == {**DATA, "switch_1": False}

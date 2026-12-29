@@ -51,18 +51,18 @@ async def test_light(hass, transmitter, entry) -> None:
     assert hass.states.get(LIGHT).state == "on"
     await _call(hass, LIGHT, "turn_off")
     assert hass.states.get(LIGHT).state == "off"
-    assert transmitter.codes == ["FC6572", "FC6571"]
+    assert transmitter.codes == ["039A8D", "039A8E"]
 
 
 @pytest.mark.parametrize(
     ("asked", "code", "shown"),
     [
-        (1, "FC6576", 33),
-        (33, "FC6576", 33),
-        (34, "FC6575", 66),
-        (66, "FC6575", 66),
-        (67, "FC6574", 100),
-        (100, "FC6574", 100),
+        (1, "039A89", 33),
+        (33, "039A89", 33),
+        (34, "039A8A", 66),
+        (66, "039A8A", 66),
+        (67, "039A8B", 100),
+        (100, "039A8B", 100),
     ],
 )
 async def test_fan_speed(hass, transmitter, entry, asked, code, shown) -> None:
@@ -80,7 +80,7 @@ async def test_fan_off_then_on_uses_last_speed(hass, transmitter, entry) -> None
     assert hass.states.get(FAN).state == "off"
     await _call(hass, FAN, "turn_on")
     await _call(hass, FAN, "set_percentage", percentage=0)
-    assert transmitter.codes == ["FC6576", "FC6575", "FC6577", "FC6575", "FC6577"]
+    assert transmitter.codes == ["039A89", "039A8A", "039A88", "039A8A", "039A88"]
 
 
 async def test_restore(hass, transmitter, entry) -> None:
@@ -100,7 +100,7 @@ async def test_restore(hass, transmitter, entry) -> None:
     await hass.async_block_till_done()
     assert hass.states.get(FAN).state == "off"
     await _call(hass, FAN, "turn_on")
-    assert transmitter.codes == ["FC6577", "FC6575"]
+    assert transmitter.codes == ["039A88", "039A8A"]
 
 
 def _states(hass) -> tuple[str, str, str]:
@@ -145,7 +145,7 @@ async def test_power_brings_back_what_was_on(hass, transmitter, entry, reload) -
     await _call(hass, POWER, "turn_on")
     assert _states(hass) == ("on", "on", "on")
     assert hass.states.get(FAN).attributes["percentage"] == 66
-    assert transmitter.codes == ["FC657D", "FC657D", "FC657E"]
+    assert transmitter.codes == ["039A82", "039A82", "039A81"]
 
 
 async def test_power_brings_back_only_what_was_on(hass, transmitter, entry) -> None:
@@ -212,7 +212,7 @@ async def test_update_from_0_3_0(hass, hass_storage, transmitter, entry) -> None
     await _setup(hass, entry)
     assert _states(hass) == ("on", "off", "on")
     await _call(hass, FAN, "turn_on")
-    assert transmitter.codes == ["FC6575"]
+    assert transmitter.codes == ["039A8A"]
     buttons = [e for e in registry.entities if e.startswith("button.")]
     assert sorted(buttons) == [BRIGHTNESS, COLOR]
 
@@ -265,7 +265,7 @@ async def test_color(hass, transmitter, entry) -> None:
     await _setup(hass, entry)
     await _call(hass, LIGHT, "turn_on")
     await _call(hass, COLOR, "press")
-    assert transmitter.codes == ["FC6572", "FC656D"]
+    assert transmitter.codes == ["039A8D", "039A92"]
     assert transmitter.sent[-1].repeat_count == 6
     assert hass.states.get(LIGHT).state == "on"
 
@@ -279,7 +279,7 @@ async def test_brightness_hold(hass, transmitter, entry, seconds, frames) -> Non
         await _call(hass, HOLD, "set_value", value=seconds)
     assert transmitter.sent == []
     await _call(hass, BRIGHTNESS, "press")
-    assert transmitter.codes == ["FC656E"]
+    assert transmitter.codes == ["039A91"]
     command = transmitter.sent[0]
     assert command.repeat_count + 1 == frames
     # Must stay under an ESP32's 5 second watchdog

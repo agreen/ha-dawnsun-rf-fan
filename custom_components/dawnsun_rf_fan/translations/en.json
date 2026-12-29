@@ -17,7 +17,7 @@
         },
         "data_description": {
           "transmitter": "The transmitter that will send to this fan. It must be able to send at 304 MHz.",
-          "remote": "The part after = is the remote's code, then how all its signals start. For example, up, down, up, down gives code 5, and its signals start with FC65."
+          "remote": "The part after = is the remote's code, then how all its signals start. For example, up, down, up, down gives code A, and its signals start with 039A."
         }
       },
       "reconfigure": {
@@ -29,7 +29,7 @@
         },
         "data_description": {
           "transmitter": "The transmitter that will send to this fan. It must be able to send at 304 MHz.",
-          "remote": "The part after = is the remote's code, then how all its signals start. For example, up, down, up, down gives code 5, and its signals start with FC65."
+          "remote": "The part after = is the remote's code, then how all its signals start. For example, up, down, up, down gives code A, and its signals start with 039A."
         }
       },
       "ready": {
