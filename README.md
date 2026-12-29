@@ -89,26 +89,31 @@ This is a complete configuration for an ESP32 with a CC1101 radio module. It use
 boards and settings. The package needs ESPHome 2026.12 or later.
 
 ```yaml
-esphome:
+# Your own config for an ESP32 board, for ESPHome Device Builder. The secrets go in Device Builder's own Secrets.
+
+substitutions:
   name: rf-proxy-esp32
   friendly_name: RF Proxy ESP32
 
-logger:
+packages:
+  agreen.cc1101-rf-proxy: github://agreen/esphome-cc1101-rf-proxy/cc1101-rf-proxy-esp32.yaml@main
+
+esphome:
+  name: ${name}
+  name_add_mac_suffix: false
+  friendly_name: ${friendly_name}
 
 api:
   encryption:
     key: !secret api_encryption_key
 
 ota:
-  - platform: esphome
-    encryption:
+  - id: !extend ota_esphome
+    encryption:                 # wireless updates need the same key
 
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
-
-packages:
-  rf_proxy: github://agreen/esphome-cc1101-rf-proxy/boards/esp32-wroom.yaml@main
 ```
 
 Power the CC1101 from **3.3 V, not 5 V**, and connect an antenna before sending. Once Home Assistant has added the board,
@@ -116,6 +121,8 @@ pick its **RF Transmitter** when you set up a fan.
 
 If a fan doesn't react, the radio module may be off frequency. The package has a **Frequency Offset** setting for that.
 Check the rules for radio transmitters where you live.
+
+If the board can't join your Wi-Fi, it opens a hotspot without a password. The package's README says how to add one.
 
 ## Good to know
 
