@@ -43,7 +43,7 @@ async def _pick(hass, result, option):
 
 async def test_add_with_test_and_change(hass, transmitter) -> None:
     result = await _start(hass)
-    assert result["step_id"] == "user"
+    assert result["step_id"] == "manual"
     result = await _next(hass, result, {"name": "Bedroom", "model": "tx028c_s"})
     assert result["step_id"] == "remote"
     [remote] = [key for key in result["data_schema"].schema if key == "remote"]

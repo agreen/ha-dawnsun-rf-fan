@@ -9,6 +9,41 @@
     "step": {
       "user": {
         "title": "Add a ceiling fan",
+        "description": "Have the fan's remote with you? Home Assistant can listen for it and work out the settings. This works for TX028C-S and TR220A remotes, and others that use the same codes.",
+        "menu_options": {
+          "learn": "Learn from the remote",
+          "manual": "Pick the remote by hand"
+        }
+      },
+      "nothing_heard": {
+        "title": "No known remote heard",
+        "description": "Hold the remote close to the receiver and try again. If it still isn't heard, the remote may use other codes or another frequency.",
+        "menu_options": {
+          "learn": "Try again",
+          "manual": "Pick the remote by hand"
+        }
+      },
+      "different_remotes": {
+        "title": "Two different remotes heard",
+        "description": "The two presses didn't come from the same remote. One may have been a neighbor's. Try again.",
+        "menu_options": {
+          "learn": "Try again",
+          "manual": "Pick the remote by hand"
+        }
+      },
+      "learned": {
+        "title": "Remote found",
+        "description": "This remote uses the **{model}** codes, with these switches: **{example}**.",
+        "data": {
+          "name": "Name",
+          "transmitter": "Radio frequency transmitter"
+        },
+        "data_description": {
+          "transmitter": "The transmitter that will send to this fan. It must be able to send at {frequency} MHz."
+        }
+      },
+      "manual": {
+        "title": "Add a ceiling fan",
         "description": "Which remote does the fan have? Go by the exact model on the label, on the back or inside the battery cover. Don't go by the FCC ID, because remotes with the same FCC ID can use different codes.\n\nIf your model isn't listed, try TX028C-S first if the remote has a button for the light's color, or a C after the number. Otherwise try TR220A first. If the test does nothing, try the other one.",
         "data": {
           "name": "Name",
@@ -64,13 +99,17 @@
           "change": "Change the settings"
         }
       }
+    },
+    "progress": {
+      "first_press": "Press the power button on the fan's remote for about half a second. Any other button works too, and the fan may react.",
+      "second_press": "Heard a remote. Press the button again to confirm that it's yours."
     }
   },
   "selector": {
     "model": {
       "options": {
         "tx028c_s": "TX028C-S (304 MHz)",
-        "tr220a": "TR220A (304.25 MHz), not tested on a fan yet"
+        "tr220a": "TR220A (304.25 MHz)"
       }
     }
   },

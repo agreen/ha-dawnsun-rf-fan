@@ -1,8 +1,10 @@
-"""Fixtures: a fake transmitter that records what it is asked to send."""
+"""Fixtures: a fake transmitter that records what it is asked to send, and a receiver."""
 
 import pytest
 from homeassistant.components.radio_frequency import (
     DATA_COMPONENT,
+    RadioFrequencyReceivedSignal,
+    RadioFrequencyReceiverEntity,
     RadioFrequencyTransmitterEntity,
 )
 from homeassistant.exceptions import HomeAssistantError
@@ -34,6 +36,21 @@ class FakeTransmitter(RadioFrequencyTransmitterEntity):
         return [f"{command.code:06X}" for command in self.sent]
 
 
+class FakeReceiver(RadioFrequencyReceiverEntity):
+    """Hears what a test tells it to."""
+
+    _attr_name = "Fake receiver"
+    _attr_unique_id = "fake_receiver"
+
+    @property
+    def supported_frequency_ranges(self) -> list[tuple[int, int]]:
+        return [(0, 0xFFFFFFFF)]
+
+    def hear(self, *signals: list[int]) -> None:
+        for timings in signals:
+            self._handle_received_signal(RadioFrequencyReceivedSignal(timings))
+
+
 @pytest.fixture(autouse=True)
 def _custom_integrations(enable_custom_integrations):
     """Let Home Assistant load custom_components."""
@@ -53,3 +70,10 @@ async def add_transmitter(hass):
 @pytest.fixture
 async def transmitter(add_transmitter) -> FakeTransmitter:
     return await add_transmitter()
+
+
+@pytest.fixture
+async def receiver(hass, transmitter) -> FakeReceiver:
+    receiver = FakeReceiver()
+    await hass.data[DATA_COMPONENT].async_add_entities([receiver])
+    return receiver

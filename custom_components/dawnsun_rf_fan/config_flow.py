@@ -1,4 +1,4 @@
-"""Config flow: pick the remote, its switches or code and a transmitter, test the light."""
+"""Config flow: learn or pick the remote, pick a transmitter, test the light."""
 
 import asyncio
 from typing import Any, override
@@ -18,6 +18,8 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import selector
 
 from .const import CONF_MODEL, CONF_SWITCHES, CONF_TRANSMITTER, DOMAIN, NAME
+from .decode import HeardButton
+from .learn import async_find_receivers, async_wait_for_press
 from .models import (
     DEFAULT_MODEL,
     MODELS,
@@ -67,6 +69,9 @@ class DawnSunConfigFlow(ConfigFlow, domain=DOMAIN):
         self._name = NAME
         self._model_key = DEFAULT_MODEL
         self._data: dict[str, Any] = {}
+        self._listening: asyncio.Task[HeardButton | None] | None = None
+        self._first_press: HeardButton | None = None
+        self._learned_id = 0
 
     @property
     def _digit(self) -> int:
@@ -84,7 +89,79 @@ class DawnSunConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Add a fan: first its name and remote."""
+        """Add a fan: learn its remote, if a receiver is there to hear it."""
+        if not async_find_receivers(self.hass):
+            return await self.async_step_manual()
+        return self.async_show_menu(step_id="user", menu_options=["learn", "manual"])
+
+    async def async_step_learn(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Wait for two presses of the same remote."""
+        if self._listening is None:
+            return self._listen()
+        if not self._listening.done():
+            return self._show_listening()
+
+        try:
+            press = self._listening.result()
+        except HomeAssistantError:  # the receiver went away
+            press = None
+        self._listening = None
+        first, self._first_press = self._first_press, None
+        if press is None:
+            return self.async_show_progress_done(next_step_id="nothing_heard")
+        if first is None:
+            # Ask again, in case this was a neighbor's remote
+            self._first_press = press
+            return self._listen()
+        if (press.model_key, press.remote_id) != (first.model_key, first.remote_id):
+            return self.async_show_progress_done(next_step_id="different_remotes")
+        self._model_key = press.model_key
+        self._learned_id = press.remote_id
+        return self.async_show_progress_done(next_step_id="learned")
+
+    def _listen(self) -> ConfigFlowResult:
+        self._listening = self.hass.async_create_background_task(
+            async_wait_for_press(self.hass), f"{DOMAIN} learn"
+        )
+        return self._show_listening()
+
+    def _show_listening(self) -> ConfigFlowResult:
+        return self.async_show_progress(
+            step_id="learn",
+            progress_action="second_press" if self._first_press else "first_press",
+            progress_task=self._listening,
+        )
+
+    async def async_step_nothing_heard(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Say that no supported remote was heard."""
+        return self.async_show_menu(
+            step_id="nothing_heard", menu_options=["learn", "manual"]
+        )
+
+    async def async_step_different_remotes(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Say that the two presses came from different remotes."""
+        return self.async_show_menu(
+            step_id="different_remotes", menu_options=["learn", "manual"]
+        )
+
+    async def async_step_learned(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show the learned remote and ask for a name and transmitter."""
+        if user_input is not None:
+            self._name = user_input[CONF_NAME]
+        return await self._async_form("learned", user_input, self._learned_id)
+
+    async def async_step_manual(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Pick the fan's name and remote by hand."""
         if user_input is not None:
             self._name = user_input[CONF_NAME]
             if user_input[CONF_MODEL] != self._model_key:
@@ -95,7 +172,9 @@ class DawnSunConfigFlow(ConfigFlow, domain=DOMAIN):
             probatio.Required(CONF_NAME, default=self._name): str,
             probatio.Required(CONF_MODEL, default=self._model_key): _MODEL_SELECTOR,
         }
-        return self.async_show_form(step_id="user", data_schema=probatio.Schema(schema))
+        return self.async_show_form(
+            step_id="manual", data_schema=probatio.Schema(schema)
+        )
 
     async def async_step_remote(
         self, user_input: dict[str, Any] | None = None
@@ -113,8 +192,12 @@ class DawnSunConfigFlow(ConfigFlow, domain=DOMAIN):
         return await self._async_form("reconfigure", user_input)
 
     async def _async_form(
-        self, step_id: str, user_input: dict[str, Any] | None
+        self,
+        step_id: str,
+        user_input: dict[str, Any] | None,
+        learned_id: int | None = None,
     ) -> ConfigFlowResult:
+        """Ask for the transmitter, and for the switches if they weren't learned."""
         try:
             transmitters = async_get_transmitters(
                 self.hass, self._model.signal.frequency, MODULATION
@@ -130,7 +213,10 @@ class DawnSunConfigFlow(ConfigFlow, domain=DOMAIN):
             )
 
         if user_input is not None:
-            switches = digit_to_switches(int(user_input[_CONF_REMOTE], 16))
+            if learned_id is None:
+                switches = digit_to_switches(int(user_input[_CONF_REMOTE], 16))
+            else:
+                switches = digit_to_switches(learned_id)
             self._data = {
                 CONF_MODEL: self._model_key,
                 CONF_TRANSMITTER: user_input[CONF_TRANSMITTER],
@@ -144,6 +230,8 @@ class DawnSunConfigFlow(ConfigFlow, domain=DOMAIN):
             return await self.async_step_ready()
 
         schema: dict[Any, Any] = {}
+        if learned_id is not None:
+            schema[probatio.Required(CONF_NAME, default=self._name)] = str
         schema[
             probatio.Required(
                 CONF_TRANSMITTER,
@@ -152,17 +240,20 @@ class DawnSunConfigFlow(ConfigFlow, domain=DOMAIN):
         ] = selector.EntitySelector(
             selector.EntitySelectorConfig(include_entities=transmitters)
         )
-        # No default for a new fan, so a wrong setting is never picked by accident.
-        remote = f"{self._digit:X}" if self._data else probatio.UNDEFINED
-        schema[probatio.Required(_CONF_REMOTE, default=remote)] = _remote_selector(
-            self._model
-        )
+        if learned_id is None:
+            # No default for a new fan, so a wrong setting is never picked by accident.
+            remote = f"{self._digit:X}" if self._data else probatio.UNDEFINED
+            schema[probatio.Required(_CONF_REMOTE, default=remote)] = _remote_selector(
+                self._model
+            )
         return self.async_show_form(
             step_id=step_id,
             data_schema=probatio.Schema(schema),
             description_placeholders={
                 "model": self._model.name,
-                "example": describe_remote(self._model, 0b1010),
+                "example": describe_remote(
+                    self._model, 0b1010 if learned_id is None else learned_id
+                ),
                 "frequency": f"{self._model.signal.frequency / 1_000_000:g}",
             },
         )
@@ -220,7 +311,7 @@ class DawnSunConfigFlow(ConfigFlow, domain=DOMAIN):
         """Go back to the form, keeping what was entered."""
         if self.source == SOURCE_RECONFIGURE:
             return await self.async_step_reconfigure()
-        return await self.async_step_user()
+        return await self.async_step_manual()
 
     async def async_step_finish(
         self, user_input: dict[str, Any] | None = None

@@ -4,7 +4,7 @@
 
 Control ceiling fans that use the **TX028C-S** remote (304 MHz), sold with Hampton Bay and Home
 Decorators Collection fans. The **TR220A** remote (304.25 MHz) works too.
-You pick the remote during setup. With a TX028C-S, each fan becomes a device in Home Assistant with:
+Setup can learn your remote from two presses of a button, or you pick it from a list. With a TX028C-S, each fan becomes a device in Home Assistant with:
 
 - a **fan**: off, low, medium, high
 - a **light**: on, off
@@ -117,7 +117,7 @@ There is a [form for it](https://github.com/agreen/ha-dawnsun-rf-fan/issues/new?
 
 ## Install
 
-You need Home Assistant **2026.10 or later** and a transmitter that can send at 304 MHz.
+You need Home Assistant **2026.12 or later** and a transmitter that can send at 304 MHz.
 
 **With HACS** (called *Marketplace* in Home Assistant 2026.11 and later):
 
@@ -132,11 +132,20 @@ configuration, then restart Home Assistant.
 Then:
 
 1. Go to **Settings > Devices & services > Add integration** and search for **RF Ceiling Fan**.
-2. Pick the model of your remote. If it isn't listed, see [Which remote do I pick?](#which-remote-do-i-pick)
-3. Pick your transmitter, and your remote's switches from a list that shows the switch positions and the matching code, such as
+2. Choose **Learn from the remote** and press a button on the remote when asked, twice in all. Home Assistant works out the
+   remote and its switches. Then give the fan a name and pick your transmitter.
+3. Choose **Send the test** to switch the light off and on, or save without testing.
+
+**Learn needs a receiver** that hears 304 MHz and shows up in Home Assistant's radio frequency platform, like the sample board
+below. It is only offered while a receiver is online. The fan reacts to your presses as usual. Learn has been tested with
+recordings of our own three remotes, but not yet live in Home Assistant.
+
+**Without a receiver,** or if the remote isn't heard, choose **Pick the remote by hand**:
+
+1. Pick the model of your remote. If it isn't listed, see [Which remote do I pick?](#which-remote-do-i-pick)
+2. Pick your transmitter, and your remote's switches from a list that shows the switch positions and the matching code, such as
    `up, down, up, down = 1010 (FC65)`. Either look at the four small switches under the battery cover, or go by the code
    if you already know it: a received code of `FC6574` is the line with `FC65`. Up is on.
-4. Choose **Send the test** to switch the light off and on, or save without testing.
 
 Repeat for each fan. Fans are told apart by their switches, so two fans in range of each other need different settings.
 To see or change the remote's code or the transmitter later, use **Reconfigure** on the integration's page.
