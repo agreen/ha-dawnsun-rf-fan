@@ -33,6 +33,7 @@ jobs:
           python-version: "3.14"
           activate-environment: true
       - run: uv pip install -r requirements-test.txt
+      - run: uv pip install homeassistant==2026.12.4
       - run: uv run --no-project ruff check .
       - run: uv run --no-project ruff format --check .
-      - run: uv run --no-project pytest -q
+      - run: uv run --no-project python run_tests.py -q

@@ -269,7 +269,10 @@ Speed, brightness and color bytes match all 96 of those [public recordings][flip
 On Linux, macOS or WSL, with Python 3.14:
 
     uv venv && uv pip install -r requirements-test.txt
-    uv run --no-project pytest
+    uv pip install homeassistant==2026.12.4
+    uv run --no-project python run_tests.py
+
+The second line is there because the test plugin still brings Home Assistant 2026.10, which can't receive.
 
 The signals live in `custom_components/dawnsun_rf_fan/rf_codes`, and what each remote can do in `models.py`. Neither depends on
 Home Assistant itself. To add a remote with the same kind of signal, add its codes there and an entry to `MODELS`.
